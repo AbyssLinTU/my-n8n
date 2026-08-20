@@ -1,7 +1,10 @@
 import Canvas from "../canvas/Canvas";
+import { TanstackQueryProvider } from "../provider/TanstackQuery";
 
 export default function HomePage() {
   return (
-    <Canvas />
+    <TanstackQueryProvider>
+      <Canvas />
+    </TanstackQueryProvider>
   );
 }

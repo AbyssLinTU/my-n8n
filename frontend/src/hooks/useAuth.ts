@@ -1,0 +1,90 @@
+import { useQuery, useMutation, useQueryClient, UseQueryOptions, UseMutationOptions } from '@tanstack/react-query';
+import { getMeApi, loginApi, logoutApi, refreshApi, registerApi } from '../api/auth.api';
+import { queryKeys } from './queryKeys';
+import {
+  AuthResponse,
+  LoginPayload,
+  LogoutPayload,
+  RefreshPayload,
+  RefreshTokenResponse,
+  RegisterPayload,
+  User,
+  ApiResponse,
+} from '../types/api';
+
+export const useCurrentUserQuery = (
+  options?: Partial<UseQueryOptions<ApiResponse<User>, Error>>
+) => {
+  return useQuery<ApiResponse<User>, Error>({
+    queryKey: queryKeys.auth.me(),
+    queryFn: () => getMeApi(),
+    ...options,
+  });
+};
+
+export const useRegisterMutation = (
+  options?: UseMutationOptions<AuthResponse, Error, RegisterPayload>
+) => {
+  const queryClient = useQueryClient();
+  return useMutation<AuthResponse, Error, RegisterPayload>({
+    mutationFn: (payload) => registerApi(payload),
+    onSuccess: (data, variables, onMutateResult, context) => {
+      if (data?.data?.accessToken && typeof window !== 'undefined') {
+        localStorage.setItem('accessToken', data.data.accessToken);
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
+      options?.onSuccess?.(data, variables, onMutateResult, context);
+    },
+    ...options,
+  });
+};
+
+export const useLoginMutation = (
+  options?: UseMutationOptions<AuthResponse, Error, LoginPayload>
+) => {
+  const queryClient = useQueryClient();
+  return useMutation<AuthResponse, Error, LoginPayload>({
+    mutationFn: (payload) => loginApi(payload),
+    onSuccess: (data, variables, onMutateResult, context) => {
+      if (data?.data?.accessToken && typeof window !== 'undefined') {
+        localStorage.setItem('accessToken', data.data.accessToken);
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
+      options?.onSuccess?.(data, variables, onMutateResult, context);
+    },
+    ...options,
+  });
+};
+
+export const useRefreshMutation = (
+  options?: UseMutationOptions<RefreshTokenResponse, Error, RefreshPayload | undefined>
+) => {
+  return useMutation<RefreshTokenResponse, Error, RefreshPayload | undefined>({
+    mutationFn: (payload) => refreshApi(payload),
+    onSuccess: (data, variables, onMutateResult, context) => {
+      if (data?.data?.accessToken && typeof window !== 'undefined') {
+        localStorage.setItem('accessToken', data.data.accessToken);
+      }
+      options?.onSuccess?.(data, variables, onMutateResult, context);
+    },
+    ...options,
+  });
+};
+
+export const useLogoutMutation = (
+  options?: UseMutationOptions<{ message: string }, Error, LogoutPayload | undefined>
+) => {
+  const queryClient = useQueryClient();
+  return useMutation<{ message: string }, Error, LogoutPayload | undefined>({
+    mutationFn: (payload) => logoutApi(payload),
+    onSuccess: (data, variables, onMutateResult, context) => {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('accessToken');
+      }
+      queryClient.setQueryData(queryKeys.auth.me(), null);
+      queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
+      options?.onSuccess?.(data, variables, onMutateResult, context);
+    },
+    ...options,
+  });
+};
