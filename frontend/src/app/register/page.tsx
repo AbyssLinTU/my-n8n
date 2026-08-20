@@ -2,109 +2,81 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import {
+  ArrowLeftIcon,
+  UserIcon,
+  MailIcon,
+  LockIcon,
+  EyeIcon,
+  EyeOffIcon,
+  CheckIcon,
+} from '../../components/icons';
 
-// --- SVG ICONS ---
-const ArrowLeftIcon = () => (
-  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <line x1="19" y1="12" x2="5" y2="12" />
-    <polyline points="12 19 5 12 12 5" />
-  </svg>
-);
+const registerSchema = z
+  .object({
+    name: z.string().min(1, 'Please fill in all required fields.'),
+    email: z
+      .string()
+      .min(1, 'Please fill in all required fields.')
+      .email('Please enter a valid email address.'),
+    password: z
+      .string()
+      .min(1, 'Please fill in all required fields.')
+      .min(6, 'Password must be at least 6 characters long.'),
+    confirmPassword: z.string().min(1, 'Please fill in all required fields.'),
+    acceptTerms: z.boolean().refine((val) => val === true, {
+      message: 'You must accept the Terms of Service to create an account.',
+    }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match.',
+    path: ['confirmPassword'],
+  });
 
-const UserIcon = () => (
-  <svg className="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-    <circle cx="12" cy="7" r="4" />
-  </svg>
-);
-
-const MailIcon = () => (
-  <svg className="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="2" y="4" width="20" height="16" rx="2" />
-    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-  </svg>
-);
-
-const LockIcon = () => (
-  <svg className="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-  </svg>
-);
-
-const EyeIcon = () => (
-  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-    <circle cx="12" cy="12" r="3" />
-  </svg>
-);
-
-const EyeOffIcon = () => (
-  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-    <path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
-    <line x1="2" y1="2" x2="22" y2="22" />
-  </svg>
-);
-
-const CheckIcon = () => (
-  <svg className="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="20 6 9 17 4 12" />
-  </svg>
-);
+type RegisterFormData = z.infer<typeof registerSchema>;
 
 export default function RegisterPage() {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [acceptTerms, setAcceptTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [serverError, setServerError] = useState('');
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    getValues,
+    formState: { errors },
+  } = useForm<RegisterFormData>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      confirmPassword: '',
+      acceptTerms: false,
+    },
+  });
+
+  const watchPassword = watch('password');
+  const watchConfirmPassword = watch('confirmPassword');
 
   // Helper for password strength
-  const getPasswordStrength = () => {
-    if (!password) return { label: '', color: 'bg-transparent', width: 'w-0' };
-    if (password.length < 6) return { label: 'Weak', color: 'bg-red-500', width: 'w-1/3' };
-    if (password.length < 10 || !/[0-9]/.test(password))
+  const getPasswordStrength = (pass: string) => {
+    if (!pass) return { label: '', color: 'bg-transparent', width: 'w-0' };
+    if (pass.length < 6) return { label: 'Weak', color: 'bg-red-500', width: 'w-1/3' };
+    if (pass.length < 10 || !/[0-9]/.test(pass))
       return { label: 'Medium', color: 'bg-amber-500', width: 'w-2/3' };
     return { label: 'Strong', color: 'bg-emerald-400', width: 'w-full' };
   };
 
-  const strength = getPasswordStrength();
+  const strength = getPasswordStrength(watchPassword || '');
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-
-    if (!name || !email || !password || !confirmPassword) {
-      setError('Please fill in all required fields.');
-      return;
-    }
-
-    if (!email.includes('@')) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters long.');
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.');
-      return;
-    }
-
-    if (!acceptTerms) {
-      setError('You must accept the Terms of Service to create an account.');
-      return;
-    }
-
+  const onSubmit = (_data: RegisterFormData) => {
+    setServerError('');
     setIsLoading(true);
 
     // Mock registration process
@@ -113,6 +85,31 @@ export default function RegisterPage() {
       setSuccess(true);
     }, 1200);
   };
+
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const values = getValues();
+    if (
+      values.name &&
+      values.email &&
+      values.email.includes('@') &&
+      values.password &&
+      values.password.length >= 6 &&
+      values.password === values.confirmPassword &&
+      values.acceptTerms
+    ) {
+      setIsLoading(true);
+    }
+    handleSubmit(onSubmit)(e);
+  };
+
+  const formError =
+    errors.name?.message ||
+    errors.email?.message ||
+    errors.password?.message ||
+    errors.confirmPassword?.message ||
+    errors.acceptTerms?.message ||
+    serverError;
 
   return (
     <div className="relative min-h-screen w-full bg-[#111613] text-slate-200 flex flex-col items-center justify-center p-4 font-sans select-none overflow-hidden py-12">
@@ -166,11 +163,11 @@ export default function RegisterPage() {
               </Link>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
-              {error && (
+            <form onSubmit={handleFormSubmit} noValidate className="space-y-4">
+              {formError && (
                 <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
-                  <span>{error}</span>
+                  <span>{formError}</span>
                 </div>
               )}
 
@@ -185,11 +182,9 @@ export default function RegisterPage() {
                   </div>
                   <input
                     type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    {...register('name')}
                     placeholder="Alex Mercer"
                     className="w-full bg-[#111613] border border-[#233128] focus:border-[#10b981] focus:ring-1 focus:ring-[#10b981] text-slate-100 text-xs rounded-lg pl-10 pr-3 py-2.5 outline-none transition-all placeholder:text-slate-500"
-                    required
                   />
                 </div>
               </div>
@@ -205,11 +200,9 @@ export default function RegisterPage() {
                   </div>
                   <input
                     type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    {...register('email')}
                     placeholder="alex@example.com"
                     className="w-full bg-[#111613] border border-[#233128] focus:border-[#10b981] focus:ring-1 focus:ring-[#10b981] text-slate-100 text-xs rounded-lg pl-10 pr-3 py-2.5 outline-none transition-all placeholder:text-slate-500"
-                    required
                   />
                 </div>
               </div>
@@ -225,11 +218,9 @@ export default function RegisterPage() {
                   </div>
                   <input
                     type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    {...register('password')}
                     placeholder="At least 6 characters"
                     className="w-full bg-[#111613] border border-[#233128] focus:border-[#10b981] focus:ring-1 focus:ring-[#10b981] text-slate-100 text-xs rounded-lg pl-10 pr-10 py-2.5 outline-none transition-all placeholder:text-slate-500"
-                    required
                   />
                   <button
                     type="button"
@@ -240,7 +231,7 @@ export default function RegisterPage() {
                   </button>
                 </div>
                 {/* Password strength meter */}
-                {password && (
+                {watchPassword && (
                   <div className="mt-2 space-y-1">
                     <div className="h-1 w-full bg-[#111613] rounded-full overflow-hidden">
                       <div className={`h-full transition-all duration-300 ${strength.color} ${strength.width}`} />
@@ -264,18 +255,16 @@ export default function RegisterPage() {
                   </div>
                   <input
                     type={showPassword ? 'text' : 'password'}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    {...register('confirmPassword')}
                     placeholder="Re-enter your password"
                     className={`w-full bg-[#111613] border text-slate-100 text-xs rounded-lg pl-10 pr-3 py-2.5 outline-none transition-all placeholder:text-slate-500 ${
-                      confirmPassword && confirmPassword !== password
+                      watchConfirmPassword && watchConfirmPassword !== watchPassword
                         ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500'
                         : 'border-[#233128] focus:border-[#10b981] focus:ring-1 focus:ring-[#10b981]'
                     }`}
-                    required
                   />
                 </div>
-                {confirmPassword && confirmPassword !== password && (
+                {watchConfirmPassword && watchConfirmPassword !== watchPassword && (
                   <p className="text-[10px] text-red-400 mt-1">Passwords do not match</p>
                 )}
               </div>
@@ -285,8 +274,7 @@ export default function RegisterPage() {
                 <label className="flex items-start gap-2 cursor-pointer text-xs text-slate-400 hover:text-slate-300">
                   <input
                     type="checkbox"
-                    checked={acceptTerms}
-                    onChange={(e) => setAcceptTerms(e.target.checked)}
+                    {...register('acceptTerms')}
                     className="w-4 h-4 mt-0.5 rounded bg-[#111613] border-[#233128] accent-[#10b981] cursor-pointer"
                   />
                   <span>
