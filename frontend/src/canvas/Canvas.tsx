@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import {
     ReactFlow,
     Controls,
@@ -368,6 +369,22 @@ export default function Canvas() {
                     >
                         <span>{isExecuting ? 'Test workflow...' : 'Test workflow'}</span>
                     </button>
+
+                    <div className="h-4 w-px bg-[#233128] mx-1" />
+
+                    <Link
+                        href="/login"
+                        className="px-3 py-1.5 rounded-md bg-[#1c2821] hover:bg-[#24332a] border border-[#27382e] hover:border-[#10b981]/50 text-xs font-medium text-slate-200 transition-colors"
+                    >
+                        Sign In
+                    </Link>
+
+                    <Link
+                        href="/register"
+                        className="px-3 py-1.5 rounded-md bg-[#24332a] hover:bg-[#2e4035] border border-[#10b981]/40 text-xs font-semibold text-[#10b981] transition-colors"
+                    >
+                        Sign Up
+                    </Link>
                 </div>
             </header>
 

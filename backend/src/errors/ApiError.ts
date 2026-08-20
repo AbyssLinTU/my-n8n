@@ -93,3 +93,19 @@ export class DatabaseError extends ApiError {
         });
     }
 }
+
+export class UnauthorizedError extends ApiError {
+    constructor(
+        message: string = 'Unauthorized',
+        origin: string = 'Auth',
+        potentialCauses: string[] = ['Missing or invalid access token.'],
+        suggestion: string = 'Please log in or refresh your token to receive a valid access token.'
+    ) {
+        super(message, {
+            statusCode: 401,
+            origin,
+            potentialCauses,
+            suggestion,
+        });
+    }
+}

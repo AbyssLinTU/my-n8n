@@ -1,18 +1,17 @@
 {
   "env": {
     "browser": true,
-    "es2022": true
+    "es2022": true,
+    "jest": true
+  },
+  "parserOptions": {
+    "sourceType": "module",
+    "ecmaVersion": "latest"
   },
   "extends": [
-    "eslint:recommended",
-    "plugin:react/recommended",
+    "next/core-web-vitals",
     "prettier"
   ],
-  "settings": {
-    "react": {
-      "version": "detect"
-    }
-  },
   "rules": {
     "@typescript-eslint/no-explicit-any": "off"
   }
