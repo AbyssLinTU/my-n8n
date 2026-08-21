@@ -1,4 +1,5 @@
-import ExecutionService from "@/services/ExecutionService";
+import { ExecutionService } from '../services';
+
 import { Prisma } from "@prisma/client";
 
 const ExecutionController = {

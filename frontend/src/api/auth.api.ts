@@ -34,3 +34,9 @@ export const getMeApi = async (): Promise<ApiResponse<User>> => {
   const response = await apiClient.get<ApiResponse<User>>('/auth/me');
   return response.data;
 };
+
+export const googleAuthCallbackApi = async (code: string): Promise<AuthResponse> => {
+  const response = await apiClient.get<AuthResponse>(`/auth/google/callback?code=${encodeURIComponent(code)}`);
+  return response.data;
+};
+

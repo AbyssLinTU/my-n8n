@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import Cookies from 'js-cookie';
 import {
   ArrowLeftIcon,
   MailIcon,
@@ -13,6 +14,8 @@ import {
   EyeOffIcon,
   CheckIcon,
 } from '../../components/icons';
+import { GoogleButton } from '../../components/auth';
+import { useLoginMutation } from '../../hooks';
 
 const loginSchema = z.object({
   email: z
@@ -31,47 +34,55 @@ export default function LoginPage() {
   const [success, setSuccess] = useState(false);
   const [serverError, setServerError] = useState('');
 
+  const loginMutation = useLoginMutation();
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('accessToken');
+      if (token) {
+        Cookies.set('accessToken', token, { expires: 7, path: '/' });
+        localStorage.setItem('accessToken', token);
+        setSuccess(true);
+      }
+    }
+  }, []);
+
   const {
     register,
     handleSubmit,
-    getValues,
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: '',
       password: '',
-      rememberMe: false,
     },
   });
 
-  const onSubmit = (_data: LoginFormData) => {
+  const onSubmit = async (data: LoginFormData) => {
     setServerError('');
     setIsLoading(true);
 
-    // Mock authentication process
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      await loginMutation.mutateAsync({ email: data.email, password: data.password });
       setSuccess(true);
-    }, 1200);
+    } catch (error: any) {
+      setServerError(error?.response?.data?.message || error?.message || 'Invalid email or password.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const values = getValues();
-    if (values.email && values.email.includes('@') && values.password) {
-      setIsLoading(true);
-    }
-    handleSubmit(onSubmit)(e);
-  };
+  const handleFormSubmit = handleSubmit(onSubmit);
 
   const formError = errors.email?.message || errors.password?.message || serverError;
 
   return (
     <div className="relative min-h-screen w-full bg-[#111613] text-slate-200 flex flex-col items-center justify-center p-4 font-sans select-none overflow-hidden">
       {/* Background Decorative Canvas Grid */}
-      <div 
-        className="absolute inset-0 opacity-20 pointer-events-none" 
+      <div
+        className="absolute inset-0 opacity-20 pointer-events-none"
         style={{
           backgroundImage: `radial-gradient(rgba(16, 185, 129, 0.25) 1px, transparent 1px)`,
           backgroundSize: '24px 24px'
@@ -80,8 +91,8 @@ export default function LoginPage() {
 
       {/* Top Left Navigation Link */}
       <div className="absolute top-6 left-6 z-10">
-        <Link 
-          href="/" 
+        <Link
+          href="/"
           className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#151d18] border border-[#233128] hover:border-[#10b981]/50 text-xs font-medium text-slate-300 hover:text-white transition-all shadow-md group"
         >
           <span className="group-hover:-translate-x-0.5 transition-transform">
@@ -119,7 +130,18 @@ export default function LoginPage() {
               </Link>
             </div>
           ) : (
-            <form onSubmit={handleFormSubmit} noValidate className="space-y-5">
+            <div>
+              {/* Google OAuth Button Component */}
+              <GoogleButton label="Continue with Google" />
+
+              <div className="relative mb-5 flex items-center justify-center">
+                <div className="border-t border-[#233128] w-full" />
+                <span className="absolute bg-[#151d18] px-2 text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Or with email</span>
+              </div>
+
+              <form onSubmit={handleFormSubmit} noValidate className="space-y-5">
+
+
               {formError && (
                 <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
@@ -191,11 +213,10 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className={`w-full py-2.5 px-4 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-2 shadow-lg ${
-                  isLoading
-                    ? 'bg-emerald-700 text-white cursor-wait'
-                    : 'bg-[#10b981] hover:bg-[#059669] text-black active:scale-[0.99]'
-                }`}
+                className={`w-full py-2.5 px-4 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-2 shadow-lg ${isLoading
+                  ? 'bg-emerald-700 text-white cursor-wait'
+                  : 'bg-[#10b981] hover:bg-[#059669] text-black active:scale-[0.99]'
+                  }`}
               >
                 {isLoading ? (
                   <>
@@ -210,7 +231,9 @@ export default function LoginPage() {
                 )}
               </button>
             </form>
+          </div>
           )}
+
 
           {/* Footer Navigation Switch */}
           <div className="mt-6 pt-5 border-t border-[#233128] text-center text-xs text-slate-400">

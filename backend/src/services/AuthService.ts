@@ -1,8 +1,9 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
-import { generateAccessToken, generateRefreshToken } from '../utils/generateToken';
+import { generateAccessToken, generateRefreshToken, generateURI } from '../utils';
 import { BadRequestError, UnauthorizedError, NotFoundError } from '../errors/ApiError';
 import jwt from 'jsonwebtoken';
+
 
 const prisma = new PrismaClient();
 
@@ -201,6 +202,92 @@ const AuthService = {
 
     return user;
   },
+
+  async googleAuth() {
+    return generateURI();
+  },
+
+  async googleAuthCallback(code: string) {
+    const tokenEndpoint = 'https://oauth2.googleapis.com/token';
+    const params = new URLSearchParams({
+      code,
+      client_id: process.env.CLIENT_ID || '',
+      client_secret: process.env.CLIENT_SECRET || '',
+      redirect_uri: process.env.GOOGLE_REDIRECT_URI || process.env.REDIRECT_URI || 'http://localhost:3000/auth/google',
+      grant_type: 'authorization_code',
+    });
+
+    const response = await fetch(tokenEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: params.toString(),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error('[AuthService.googleAuthCallback] Google OAuth token exchange error:', errorData);
+      throw new BadRequestError(
+        'Failed to exchange authorization code',
+        'AuthService.googleAuthCallback',
+        ['Google API returned error.'],
+        JSON.stringify(errorData)
+      );
+    }
+
+    const { access_token: googleAccessToken } = await response.json() as { access_token: string, id_token: string, refresh_token: string, };
+
+    const userInfoEndpoint = 'https://www.googleapis.com/oauth2/v1/userinfo';
+    const userInfoResponse = await fetch(userInfoEndpoint, {
+      headers: { Authorization: `Bearer ${googleAccessToken}` },
+    });
+
+    if (!userInfoResponse.ok) {
+      throw new UnauthorizedError(
+        'Failed to fetch user info from Google',
+        'AuthService.googleAuthCallback',
+        ['Failed to fetch user profile after successful authentication.'],
+        'Google authentication may have been revoked or is incomplete.'
+      );
+    }
+
+    const googleUser: any = await userInfoResponse.json();
+
+    // Check if user exists in database
+    let user = await prisma.user.findUnique({ where: { email: googleUser.email } });
+
+    if (!user) {
+      // Create new user from Google profile
+      user = await prisma.user.create({
+        data: {
+          email: googleUser.email,
+          name: googleUser.name,
+          role: 'USER',
+          // Google users don't have a password
+          password: '',
+          // You can store the Google access token if needed
+          // googleAccessToken: googleAccessToken,
+        },
+      });
+    }
+
+    // Generate JWT tokens for the user
+    const accessToken = generateAccessToken({ id: user.id, email: user.email, role: user.role });
+    const refreshToken = generateRefreshToken({ id: user.id, email: user.email, role: user.role });
+
+    // Store refresh token in database
+    await prisma.refreshToken.create({
+      data: { userId: user.id, token: refreshToken },
+    });
+
+    // Return user data and tokens
+    const { password: _, ...userWithoutPassword } = user;
+    return {
+      user: userWithoutPassword,
+      accessToken,
+      refreshToken,
+    };
+  },
+
 };
 
 export default AuthService;

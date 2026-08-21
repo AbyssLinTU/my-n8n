@@ -1,7 +1,8 @@
-import UserController from "@/controllers/UserController";
+import { UserController } from "../controllers";
 import { Router } from "express";
-import { asyncHandler } from "@/middlewares/asyncHandler";
-import { NotFoundError } from "@/errors/ApiError";
+import { asyncHandler } from "../middlewares";
+import { NotFoundError } from "../errors";
+
 
 const UserRouter = Router();
 

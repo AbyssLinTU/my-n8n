@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient, UseQueryOptions, UseMutationOptions } from '@tanstack/react-query';
-import { getMeApi, loginApi, logoutApi, refreshApi, registerApi } from '../api/auth.api';
+import { getMeApi, googleAuthCallbackApi, loginApi, logoutApi, refreshApi, registerApi } from '../api/auth.api';
 import { queryKeys } from './queryKeys';
 import {
   AuthResponse,
@@ -11,6 +11,7 @@ import {
   User,
   ApiResponse,
 } from '../types/api';
+import Cookies from 'js-cookie';
 
 export const useCurrentUserQuery = (
   options?: Partial<UseQueryOptions<ApiResponse<User>, Error>>
@@ -29,8 +30,11 @@ export const useRegisterMutation = (
   return useMutation<AuthResponse, Error, RegisterPayload>({
     mutationFn: (payload) => registerApi(payload),
     onSuccess: (data, variables, onMutateResult, context) => {
-      if (data?.data?.accessToken && typeof window !== 'undefined') {
-        localStorage.setItem('accessToken', data.data.accessToken);
+      if (data?.data?.accessToken) {
+        Cookies.set('accessToken', data.data.accessToken, { expires: 7, path: '/' });
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('accessToken', data.data.accessToken);
+        }
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
       options?.onSuccess?.(data, variables, onMutateResult, context);
@@ -46,8 +50,11 @@ export const useLoginMutation = (
   return useMutation<AuthResponse, Error, LoginPayload>({
     mutationFn: (payload) => loginApi(payload),
     onSuccess: (data, variables, onMutateResult, context) => {
-      if (data?.data?.accessToken && typeof window !== 'undefined') {
-        localStorage.setItem('accessToken', data.data.accessToken);
+      if (data?.data?.accessToken) {
+        Cookies.set('accessToken', data.data.accessToken, { expires: 7, path: '/' });
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('accessToken', data.data.accessToken);
+        }
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
       options?.onSuccess?.(data, variables, onMutateResult, context);
@@ -62,8 +69,11 @@ export const useRefreshMutation = (
   return useMutation<RefreshTokenResponse, Error, RefreshPayload | undefined>({
     mutationFn: (payload) => refreshApi(payload),
     onSuccess: (data, variables, onMutateResult, context) => {
-      if (data?.data?.accessToken && typeof window !== 'undefined') {
-        localStorage.setItem('accessToken', data.data.accessToken);
+      if (data?.data?.accessToken) {
+        Cookies.set('accessToken', data.data.accessToken, { expires: 7, path: '/' });
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('accessToken', data.data.accessToken);
+        }
       }
       options?.onSuccess?.(data, variables, onMutateResult, context);
     },
@@ -78,6 +88,7 @@ export const useLogoutMutation = (
   return useMutation<{ message: string }, Error, LogoutPayload | undefined>({
     mutationFn: (payload) => logoutApi(payload),
     onSuccess: (data, variables, onMutateResult, context) => {
+      Cookies.remove('accessToken', { path: '/' });
       if (typeof window !== 'undefined') {
         localStorage.removeItem('accessToken');
       }
@@ -88,3 +99,24 @@ export const useLogoutMutation = (
     ...options,
   });
 };
+
+export const useGoogleCallbackMutation = (
+  options?: UseMutationOptions<AuthResponse, Error, string>
+) => {
+  const queryClient = useQueryClient();
+  return useMutation<AuthResponse, Error, string>({
+    mutationFn: (code: string) => googleAuthCallbackApi(code),
+    onSuccess: (data, variables, onMutateResult, context) => {
+      if (data?.data?.accessToken) {
+        Cookies.set('accessToken', data.data.accessToken, { expires: 7, path: '/' });
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('accessToken', data.data.accessToken);
+        }
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
+      options?.onSuccess?.(data, variables, onMutateResult, context);
+    },
+    ...options,
+  });
+};
+

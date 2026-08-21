@@ -2,12 +2,9 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import 'dotenv/config';
-import AuthRouter from './routes/AuthRouter';
-import WorkflowRouter from './routes/WorkflowRouter';
-import ExecutionRouter from './routes/ExecutionRouter';
-import CredentialsRouter from './routes/CredentialsRouter';
-import UserRouter from './routes/UserRouter';
-import { errorHandler } from './middlewares/errorHandler';
+import { AuthRouter, WorkflowRouter, ExecutionRouter, CredentialsRouter, UserRouter } from './routes';
+import { errorHandler } from './middlewares';
+
 
 const app = express();
 app.use(cors({

@@ -14,6 +14,8 @@ import {
   EyeOffIcon,
   CheckIcon,
 } from '../../components/icons';
+import { GoogleButton } from '../../components/auth';
+import { useRegisterMutation } from '../../hooks';
 
 const registerSchema = z
   .object({
@@ -43,6 +45,7 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [serverError, setServerError] = useState('');
+  const registerMutation = useRegisterMutation();
 
   const {
     register,
@@ -75,33 +78,22 @@ export default function RegisterPage() {
 
   const strength = getPasswordStrength(watchPassword || '');
 
-  const onSubmit = (_data: RegisterFormData) => {
+  const onSubmit = async (data: RegisterFormData) => {
     setServerError('');
     setIsLoading(true);
 
-    // Mock registration process
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      await registerMutation.mutateAsync({ name: data.name, email: data.email, password: data.password });
       setSuccess(true);
-    }, 1200);
+
+    } catch (error: any) {
+      setServerError(error?.response?.data?.message || error?.message || 'Registration failed.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const values = getValues();
-    if (
-      values.name &&
-      values.email &&
-      values.email.includes('@') &&
-      values.password &&
-      values.password.length >= 6 &&
-      values.password === values.confirmPassword &&
-      values.acceptTerms
-    ) {
-      setIsLoading(true);
-    }
-    handleSubmit(onSubmit)(e);
-  };
+  const handleFormSubmit = handleSubmit(onSubmit);
 
   const formError =
     errors.name?.message ||
@@ -114,8 +106,8 @@ export default function RegisterPage() {
   return (
     <div className="relative min-h-screen w-full bg-[#111613] text-slate-200 flex flex-col items-center justify-center p-4 font-sans select-none overflow-hidden py-12">
       {/* Background Decorative Canvas Grid */}
-      <div 
-        className="absolute inset-0 opacity-20 pointer-events-none" 
+      <div
+        className="absolute inset-0 opacity-20 pointer-events-none"
         style={{
           backgroundImage: `radial-gradient(rgba(16, 185, 129, 0.25) 1px, transparent 1px)`,
           backgroundSize: '24px 24px'
@@ -124,8 +116,8 @@ export default function RegisterPage() {
 
       {/* Top Left Navigation Link */}
       <div className="absolute top-6 left-6 z-10">
-        <Link 
-          href="/" 
+        <Link
+          href="/"
           className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#151d18] border border-[#233128] hover:border-[#10b981]/50 text-xs font-medium text-slate-300 hover:text-white transition-all shadow-md group"
         >
           <span className="group-hover:-translate-x-0.5 transition-transform">
@@ -163,7 +155,18 @@ export default function RegisterPage() {
               </Link>
             </div>
           ) : (
-            <form onSubmit={handleFormSubmit} noValidate className="space-y-4">
+            <div>
+              {/* Google OAuth Button Component */}
+              <GoogleButton label="Continue with Google" />
+
+              <div className="relative mb-5 flex items-center justify-center">
+                <div className="border-t border-[#233128] w-full" />
+                <span className="absolute bg-[#151d18] px-2 text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Or with email</span>
+              </div>
+
+              <form onSubmit={handleFormSubmit} noValidate className="space-y-4">
+
+
               {formError && (
                 <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
@@ -257,11 +260,10 @@ export default function RegisterPage() {
                     type={showPassword ? 'text' : 'password'}
                     {...register('confirmPassword')}
                     placeholder="Re-enter your password"
-                    className={`w-full bg-[#111613] border text-slate-100 text-xs rounded-lg pl-10 pr-3 py-2.5 outline-none transition-all placeholder:text-slate-500 ${
-                      watchConfirmPassword && watchConfirmPassword !== watchPassword
-                        ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500'
-                        : 'border-[#233128] focus:border-[#10b981] focus:ring-1 focus:ring-[#10b981]'
-                    }`}
+                    className={`w-full bg-[#111613] border text-slate-100 text-xs rounded-lg pl-10 pr-3 py-2.5 outline-none transition-all placeholder:text-slate-500 ${watchConfirmPassword && watchConfirmPassword !== watchPassword
+                      ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500'
+                      : 'border-[#233128] focus:border-[#10b981] focus:ring-1 focus:ring-[#10b981]'
+                      }`}
                   />
                 </div>
                 {watchConfirmPassword && watchConfirmPassword !== watchPassword && (
@@ -294,11 +296,10 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className={`w-full py-2.5 px-4 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-2 shadow-lg mt-2 ${
-                  isLoading
-                    ? 'bg-emerald-700 text-white cursor-wait'
-                    : 'bg-[#10b981] hover:bg-[#059669] text-black active:scale-[0.99]'
-                }`}
+                className={`w-full py-2.5 px-4 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-2 shadow-lg mt-2 ${isLoading
+                  ? 'bg-emerald-700 text-white cursor-wait'
+                  : 'bg-[#10b981] hover:bg-[#059669] text-black active:scale-[0.99]'
+                  }`}
               >
                 {isLoading ? (
                   <>
@@ -313,7 +314,9 @@ export default function RegisterPage() {
                 )}
               </button>
             </form>
+          </div>
           )}
+
 
           {/* Footer Navigation Switch */}
           <div className="mt-6 pt-5 border-t border-[#233128] text-center text-xs text-slate-400">

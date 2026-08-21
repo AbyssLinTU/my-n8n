@@ -1,4 +1,5 @@
-import UserService from "@/services/UserService";
+import { UserService } from '../services';
+
 import { Prisma } from "@prisma/client";
 
 const UserController = {

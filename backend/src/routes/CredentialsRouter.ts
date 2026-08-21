@@ -1,7 +1,8 @@
-import CredentialsController from "@/controllers/CredentialsController";
+import { CredentialsController } from "../controllers";
 import { Router } from "express";
-import { asyncHandler } from "@/middlewares/asyncHandler";
-import { NotFoundError } from "@/errors/ApiError";
+import { asyncHandler } from "../middlewares";
+import { NotFoundError } from "../errors";
+
 
 const CredentialsRouter = Router();
 

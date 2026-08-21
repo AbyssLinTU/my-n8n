@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
-import AuthService from '../services/AuthService';
+import { AuthService } from '../services';
+
 
 const AuthController = {
   async register(req: Request, res: Response): Promise<void> {
@@ -83,6 +84,32 @@ const AuthController = {
     const user = await AuthService.getCurrentUser(userId);
     res.status(200).json({
       data: user,
+    });
+  },
+
+  async googleAuthUrl(req: Request, res: Response): Promise<void> {
+    const uri = await AuthService.googleAuth();
+    res.redirect(uri);
+  },
+
+  async googleAuthCallback(req: Request, res: Response): Promise<void> {
+    const { code } = req.query;
+    const { user, accessToken, refreshToken } = await AuthService.googleAuthCallback(code as string);
+
+    res.cookie('refreshToken', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
+    res.status(200).json({
+      message: 'Logged in successfully',
+      data: {
+        user,
+        accessToken,
+        refreshToken,
+      },
     });
   },
 };

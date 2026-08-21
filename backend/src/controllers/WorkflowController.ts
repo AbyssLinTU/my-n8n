@@ -1,4 +1,5 @@
-import WorkflowService from "@/services/WorkflowService";
+import { WorkflowService } from '../services';
+
 import { Prisma } from "@prisma/client";
 
 const WorkflowController = {

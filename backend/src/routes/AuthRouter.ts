@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import AuthController from '../controllers/AuthController';
-import { asyncHandler } from '../middlewares/asyncHandler';
-import { authHandler } from '../middlewares/authHandler';
+import { AuthController } from '../controllers';
+import { asyncHandler, authHandler } from '../middlewares';
+
 
 const AuthRouter = Router();
 
@@ -10,5 +10,7 @@ AuthRouter.post('/auth/login', asyncHandler(AuthController.login));
 AuthRouter.post('/auth/refresh', asyncHandler(AuthController.refresh));
 AuthRouter.post('/auth/logout', asyncHandler(AuthController.logout));
 AuthRouter.get('/auth/me', authHandler, asyncHandler(AuthController.me));
+AuthRouter.get('/auth/google/url', asyncHandler(AuthController.googleAuthUrl));
+AuthRouter.get('/auth/google/callback', asyncHandler(AuthController.googleAuthCallback));
 
 export default AuthRouter;

@@ -1,4 +1,5 @@
-import CredentialsService from "@/services/CredentialsService";
+import { CredentialsService } from '../services';
+
 import { Prisma } from "@prisma/client";
 
 const CredentialsController = {
