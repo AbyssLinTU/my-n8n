@@ -1,2 +1,2 @@
-export * from './generateToken';
-export * from './generateURI';
+export * from './generateToken.js';
+export * from './generateURI.js';

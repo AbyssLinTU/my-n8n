@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { ApiError, DatabaseError } from '../errors/ApiError';
+import { ApiError, BadRequestError, DatabaseError } from '../errors/ApiError.js';
 import { Prisma } from '@prisma/client';
+import { ZodError } from 'zod';
 
 export const errorHandler = (
     err: Error,
@@ -13,6 +14,13 @@ export const errorHandler = (
 
     if (err instanceof ApiError) {
         apiError = err;
+    } else if (err instanceof ZodError) {
+        apiError = new BadRequestError(
+            'Request validation failed',
+            req.originalUrl,
+            err.issues.map((issue) => `${issue.path.join('.') || 'body'}: ${issue.message}`),
+            'Correct the request body and try again.'
+        );
     } else if (err instanceof Prisma.PrismaClientInitializationError) {
         apiError = new DatabaseError(
             'Unable to connect to database server',

@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import { UnauthorizedError } from '../errors/ApiError';
+import { UnauthorizedError } from '../errors/ApiError.js';
 
 export interface JwtPayload {
   id: string;
@@ -24,16 +24,19 @@ export const authHandler = (
   next: NextFunction
 ): void => {
   const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+  const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : undefined;
+  const cookieToken = req.cookies?.accessToken as string | undefined;
+  const token = bearerToken || cookieToken;
+
+  if (!token) {
     throw new UnauthorizedError(
       'Access token is missing or invalid',
       'authHandler',
-      ['Missing Authorization header or Bearer scheme.'],
-      'Provide header Authorization: Bearer <access_token>'
+      ['Missing access-token cookie or Authorization header.'],
+      'Sign in again to create a valid session.'
     );
   }
 
-  const token = authHeader.split(' ')[1];
   const secret = process.env.ACCESS_TOKEN || process.env.JWT_SECRET || 'access_secret';
 
   try {

@@ -1,52 +1,43 @@
-import { ExecutionController } from "../controllers";
-import { Router } from "express";
-import { asyncHandler } from "../middlewares";
-import { NotFoundError } from "../errors";
+import { Router } from 'express';
+import { ExecutionController } from '../controllers/index.js';
+import { asyncHandler, authHandler } from '../middlewares/index.js';
+import { executionCreateSchema, executionUpdateSchema, resourceIdSchema } from '../validators.js';
 
 
 const ExecutionRouter = Router();
+ExecutionRouter.use(authHandler);
 
 ExecutionRouter.get('/executions', asyncHandler(async (req, res) => {
-    const userId = req.query.userId as string | undefined;
-    if (userId) {
-        const data = await ExecutionController.getExecutionsByUserId(userId);
-        res.status(200).json({ data });
-        return;
-    }
-    const data = await ExecutionController.getAllExecutions();
+    const data = await ExecutionController.getAllExecutions(req.user!.id);
     res.status(200).json({ data });
 }));
 
 ExecutionRouter.get('/executions/user/:userId', asyncHandler(async (req, res) => {
-    const data = await ExecutionController.getExecutionsByUserId(req.params.userId);
+    resourceIdSchema.parse(req.params.userId);
+    const data = await ExecutionController.getExecutionsByUserId(req.user!.id, req.params.userId);
     res.status(200).json({ data });
 }));
 
 ExecutionRouter.get('/executions/:id', asyncHandler(async (req, res) => {
-    const data = await ExecutionController.getExecutionById(req.params.id);
-    if (!data) {
-        throw new NotFoundError(
-            `Execution with ID '${req.params.id}' not found`,
-            'ExecutionRouter.GET /executions/:id',
-            ['The requested execution ID does not exist in the database.'],
-            'Ensure the execution ID parameter is correct.'
-        );
-    }
+    resourceIdSchema.parse(req.params.id);
+    const data = await ExecutionController.getExecutionById(req.user!.id, req.params.id);
     res.status(200).json({ data });
 }));
 
 ExecutionRouter.put('/executions/:id', asyncHandler(async (req, res) => {
-    const data = await ExecutionController.updateExecution(req.params.id, req.body);
+    resourceIdSchema.parse(req.params.id);
+    const data = await ExecutionController.updateExecution(req.user!.id, req.params.id, executionUpdateSchema.parse(req.body));
     res.status(200).json({ data });
 }));
 
 ExecutionRouter.post('/executions', asyncHandler(async (req, res) => {
-    const data = await ExecutionController.createExecution(req.body);
-    res.status(200).json({ data });
+    const data = await ExecutionController.createExecution(req.user!.id, executionCreateSchema.parse(req.body));
+    res.status(201).json({ data });
 }));
 
 ExecutionRouter.delete('/executions/:id', asyncHandler(async (req, res) => {
-    const data = await ExecutionController.deleteExecution(req.params.id);
+    resourceIdSchema.parse(req.params.id);
+    const data = await ExecutionController.deleteExecution(req.user!.id, req.params.id);
     res.status(200).json({ data });
 }));
 

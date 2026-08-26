@@ -1,61 +1,79 @@
-import { Prisma } from '@prisma/client';
-import { prisma } from '../prisma';
-import { NotFoundError } from '@/errors/ApiError';
+import type { Credential, Prisma } from '@prisma/client';
+import { prisma } from '../prisma.js';
+import { NotFoundError } from '../errors/ApiError.js';
+import type { z } from 'zod';
+import type { credentialCreateSchema, credentialUpdateSchema } from '../validators.js';
+
+type CredentialCreateInput = z.infer<typeof credentialCreateSchema>;
+type CredentialUpdateInput = z.infer<typeof credentialUpdateSchema>;
+
+const credentialNotFound = (id: string) => new NotFoundError(
+  `Credential with ID '${id}' not found`,
+  'CredentialsService',
+  ['The credential does not exist or does not belong to the current user.'],
+  'Use a credential from the current workspace.'
+);
+
+const toPublicCredential = (credential: Credential) => {
+  const content = credential.content as Record<string, unknown>;
+  return {
+    ...credential,
+    // Never return the provider secret to the browser after it has been saved.
+    content: {
+      type: typeof content.type === 'string' ? content.type : 'generic',
+      provider: typeof content.provider === 'string' ? content.provider : 'Credential',
+    },
+  };
+};
 
 const CredentialsService = {
-    async getAllCredentials() {
-        const data = await prisma.credential.findMany();
-        return data;
-    },
+  async getAllCredentials(userId: string) {
+    const credentials = await prisma.credential.findMany({
+      where: { userId },
+      orderBy: { updatedAt: 'desc' },
+    });
+    return credentials.map(toPublicCredential);
+  },
 
-    async getCredentialsByUserId(userId: string) {
-        const userExists = await prisma.user.findUnique({ where: { id: userId } });
-        if (!userExists) {
-            throw new NotFoundError(
-                `User with ID '${userId}' not found`,
-                'CredentialsService.getCredentialsByUserId',
-                ['The specified user ID does not exist in the database.'],
-                'Ensure a valid user ID is provided.'
-            );
-        }
-        return await prisma.credential.findMany({ where: { userId } });
-    },
+  async getCredentialsByUserId(requesterId: string, userId: string) {
+    if (requesterId !== userId) return [];
+    return this.getAllCredentials(requesterId);
+  },
 
-    async getCredentialById(id: string) {
-        const data = await prisma.credential.findUnique({ where: { id } });
-        return data;
-    },
+  async getCredentialById(userId: string, id: string) {
+    const credential = await prisma.credential.findFirst({ where: { id, userId } });
+    if (!credential) throw credentialNotFound(id);
+    return toPublicCredential(credential);
+  },
 
-    async createCredential(data: Prisma.CredentialCreateInput | Prisma.CredentialUncheckedCreateInput) {
-        const userId = (data as any).userId || (data as any).user?.connect?.id;
-        if (userId) {
-            const userExists = await prisma.user.findUnique({ where: { id: userId } });
-            if (!userExists) {
-                throw new NotFoundError(
-                    `User with ID '${userId}' not found`,
-                    'CredentialsService.createCredential',
-                    ['Cannot create credential for a non-existent user.'],
-                    'Ensure the specified user exists before creating a credential.'
-                );
-            }
-        }
-        const result = await prisma.credential.create({ data: data as any });
-        return result;
-    },
+  async createCredential(userId: string, data: CredentialCreateInput) {
+    const credential = await prisma.credential.create({
+      data: {
+        userId,
+        name: data.name,
+        content: data.content as Prisma.InputJsonValue,
+      },
+    });
+    return toPublicCredential(credential);
+  },
 
-    async updateCredential(id: string, data: Prisma.CredentialUpdateInput) {
-        const result = await prisma.credential.update({
-            where: { id },
-            data,
-        });
-        return result;
-    },
+  async updateCredential(userId: string, id: string, data: CredentialUpdateInput) {
+    await this.getCredentialById(userId, id);
+    const credential = await prisma.credential.update({
+      where: { id },
+      data: {
+        ...(data.name !== undefined ? { name: data.name } : {}),
+        ...(data.content !== undefined ? { content: data.content as Prisma.InputJsonValue } : {}),
+      },
+    });
+    return toPublicCredential(credential);
+  },
 
-    async deleteCredential(id: string) {
-        const result = await prisma.credential.delete({ where: { id } });
-        return result;
-    },
+  async deleteCredential(userId: string, id: string) {
+    await this.getCredentialById(userId, id);
+    const credential = await prisma.credential.delete({ where: { id } });
+    return toPublicCredential(credential);
+  },
 };
 
 export default CredentialsService;
- 

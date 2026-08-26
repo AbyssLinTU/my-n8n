@@ -1,26 +1,20 @@
-import { UserService } from '../services';
+import { UserService } from '../services/index.js';
+import type { z } from 'zod';
+import type { userUpdateSchema } from '../validators.js';
 
-import { Prisma } from "@prisma/client";
+type UserUpdateInput = z.infer<typeof userUpdateSchema>;
 
 const UserController = {
-    async getAllUsers() {
-        const data = await UserService.getAllUsers();
+    async getUserById(requesterId: string, id: string) {
+        const data = await UserService.getUserById(requesterId, id);
         return data;
     },
-    async getUserById(id: string) {
-        const data = await UserService.getUserById(id);
-        return data;
-    },
-    async createUser(data: Prisma.UserCreateInput) {
-        const result = await UserService.createUser(data);
+    async updateUser(requesterId: string, id: string, data: UserUpdateInput) {
+        const result = await UserService.updateUser(requesterId, id, data);
         return result;
     },
-    async updateUser(id: string, data: Prisma.UserUpdateInput) {
-        const result = await UserService.updateUser(id, data);
-        return result;
-    },
-    async deleteUser(id: string) {
-        const result = await UserService.deleteUser(id);
+    async deleteUser(requesterId: string, id: string) {
+        const result = await UserService.deleteUser(requesterId, id);
         return result;
     }
 }

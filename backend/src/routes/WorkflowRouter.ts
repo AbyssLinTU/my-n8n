@@ -1,52 +1,43 @@
-import { WorkflowController } from "../controllers";
-import { Router } from "express";
-import { asyncHandler } from "../middlewares";
-import { NotFoundError } from "../errors";
+import { Router } from 'express';
+import { WorkflowController } from '../controllers/index.js';
+import { asyncHandler, authHandler } from '../middlewares/index.js';
+import { resourceIdSchema, workflowCreateSchema, workflowUpdateSchema } from '../validators.js';
 
 
 const WorkflowRouter = Router();
+WorkflowRouter.use(authHandler);
 
 WorkflowRouter.get('/workflows', asyncHandler(async (req, res) => {
-    const userId = req.query.userId as string | undefined;
-    if (userId) {
-        const data = await WorkflowController.getWorkflowsByUserId(userId);
-        res.status(200).json({ data });
-        return;
-    }
-    const data = await WorkflowController.getAllWorkflows();
+    const data = await WorkflowController.getAllWorkflows(req.user!.id);
     res.status(200).json({ data });
 }));
 
 WorkflowRouter.get('/workflows/user/:userId', asyncHandler(async (req, res) => {
-    const data = await WorkflowController.getWorkflowsByUserId(req.params.userId);
+    resourceIdSchema.parse(req.params.userId);
+    const data = await WorkflowController.getWorkflowsByUserId(req.user!.id, req.params.userId);
     res.status(200).json({ data });
 }));
 
 WorkflowRouter.get('/workflows/:id', asyncHandler(async (req, res) => {
-    const data = await WorkflowController.getWorkflowById(req.params.id);
-    if (!data) {
-        throw new NotFoundError(
-            `Workflow with ID '${req.params.id}' not found`,
-            'WorkflowRouter.GET /workflows/:id',
-            ['The requested workflow ID does not exist in the database.'],
-            'Ensure the workflow ID parameter is correct.'
-        );
-    }
+    resourceIdSchema.parse(req.params.id);
+    const data = await WorkflowController.getWorkflowById(req.user!.id, req.params.id);
     res.status(200).json({ data });
 }));
 
 WorkflowRouter.put('/workflows/:id', asyncHandler(async (req, res) => {
-    const data = await WorkflowController.updateWorkflow(req.params.id, req.body);
+    resourceIdSchema.parse(req.params.id);
+    const data = await WorkflowController.updateWorkflow(req.user!.id, req.params.id, workflowUpdateSchema.parse(req.body));
     res.status(200).json({ data });
 }));
 
 WorkflowRouter.post('/workflows', asyncHandler(async (req, res) => {
-    const data = await WorkflowController.createWorkflow(req.body);
-    res.status(200).json({ data });
+    const data = await WorkflowController.createWorkflow(req.user!.id, workflowCreateSchema.parse(req.body));
+    res.status(201).json({ data });
 }));
 
 WorkflowRouter.delete('/workflows/:id', asyncHandler(async (req, res) => {
-    const data = await WorkflowController.deleteWorkflow(req.params.id);
+    resourceIdSchema.parse(req.params.id);
+    const data = await WorkflowController.deleteWorkflow(req.user!.id, req.params.id);
     res.status(200).json({ data });
 }));
 

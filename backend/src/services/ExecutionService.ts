@@ -1,61 +1,73 @@
-import { Prisma } from '@prisma/client';
-import { prisma } from '../prisma';
-import { NotFoundError } from '@/errors/ApiError';
+import { prisma } from '../prisma.js';
+import { NotFoundError } from '../errors/ApiError.js';
+import type { z } from 'zod';
+import type { executionCreateSchema, executionUpdateSchema } from '../validators.js';
+
+type ExecutionCreateInput = z.infer<typeof executionCreateSchema>;
+type ExecutionUpdateInput = z.infer<typeof executionUpdateSchema>;
+
+const executionNotFound = (id: string) => new NotFoundError(
+  `Execution with ID '${id}' not found`,
+  'ExecutionService',
+  ['The execution does not exist or does not belong to the current user.'],
+  'Use an execution from the current workspace.'
+);
 
 const ExecutionService = {
-    async getAllExecutions() {
-        const data = await prisma.execution.findMany();
-        return data;
-    },
+  async getAllExecutions(userId: string) {
+    return prisma.execution.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+    });
+  },
 
-    async getExecutionsByUserId(userId: string) {
-        const userExists = await prisma.user.findUnique({ where: { id: userId } });
-        if (!userExists) {
-            throw new NotFoundError(
-                `User with ID '${userId}' not found`,
-                'ExecutionService.getExecutionsByUserId',
-                ['The specified user ID does not exist in the database.'],
-                'Ensure a valid user ID is provided.'
-            );
-        }
-        return await prisma.execution.findMany({ where: { userId } });
-    },
+  async getExecutionsByUserId(requesterId: string, userId: string) {
+    if (requesterId !== userId) return [];
+    return this.getAllExecutions(requesterId);
+  },
 
-    async getExecutionById(id: string) {
-        const data = await prisma.execution.findUnique({ where: { id } });
-        return data;
-    },
+  async getExecutionById(userId: string, id: string) {
+    const execution = await prisma.execution.findFirst({ where: { id, userId } });
+    if (!execution) throw executionNotFound(id);
+    return execution;
+  },
 
-    async createExecution(data: Prisma.ExecutionCreateInput | Prisma.ExecutionUncheckedCreateInput) {
-        const userId = (data as any).userId || (data as any).user?.connect?.id;
-        if (userId) {
-            const userExists = await prisma.user.findUnique({ where: { id: userId } });
-            if (!userExists) {
-                throw new NotFoundError(
-                    `User with ID '${userId}' not found`,
-                    'ExecutionService.createExecution',
-                    ['Cannot create execution for a non-existent user.'],
-                    'Ensure the specified user exists before creating an execution.'
-                );
-            }
-        }
-        const result = await prisma.execution.create({ data: data as any });
-        return result;
-    },
+  async createExecution(userId: string, data: ExecutionCreateInput) {
+    const workflow = await prisma.workflow.findFirst({
+      where: { id: data.workflowId, userId },
+      select: { id: true },
+    });
+    if (!workflow) {
+      throw new NotFoundError(
+        `Workflow with ID '${data.workflowId}' not found`,
+        'ExecutionService.createExecution',
+        ['The workflow does not exist or does not belong to the current user.'],
+        'Choose a workflow from the current workspace.'
+      );
+    }
 
-    async updateExecution(id: string, data: Prisma.ExecutionUpdateInput) {
-        const result = await prisma.execution.update({
-            where: { id },
-            data,
-        });
-        return result;
-    },
+    return prisma.execution.create({
+      data: {
+        userId,
+        workflowId: workflow.id,
+        status: 'QUEUED',
+        usedByTime: new Date(),
+      },
+    });
+  },
 
-    async deleteExecution(id: string) {
-        const result = await prisma.execution.delete({ where: { id } });
-        return result;
-    },
+  async updateExecution(userId: string, id: string, data: ExecutionUpdateInput) {
+    await this.getExecutionById(userId, id);
+    return prisma.execution.update({
+      where: { id },
+      data,
+    });
+  },
+
+  async deleteExecution(userId: string, id: string) {
+    await this.getExecutionById(userId, id);
+    return prisma.execution.delete({ where: { id } });
+  },
 };
 
 export default ExecutionService;
-

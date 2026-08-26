@@ -1,25 +1,36 @@
 import { Request, Response } from 'express';
-import { AuthService } from '../services';
+import { AuthService } from '../services/index.js';
 
+const sessionCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax' as const,
+  path: '/',
+};
+
+const setSessionCookies = (res: Response, accessToken: string, refreshToken: string) => {
+  res.cookie('accessToken', accessToken, {
+    ...sessionCookieOptions,
+    maxAge: 15 * 60 * 1000,
+  });
+  res.cookie('refreshToken', refreshToken, {
+    ...sessionCookieOptions,
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+};
 
 const AuthController = {
   async register(req: Request, res: Response): Promise<void> {
     const { email, password, name } = req.body;
     const { user, accessToken, refreshToken } = await AuthService.register(email, password, name);
 
-    res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    });
+    setSessionCookies(res, accessToken, refreshToken);
 
     res.status(201).json({
       message: 'User registered successfully',
       data: {
         user,
         accessToken,
-        refreshToken,
       },
     });
   },
@@ -28,48 +39,37 @@ const AuthController = {
     const { email, password } = req.body;
     const { user, accessToken, refreshToken } = await AuthService.login(email, password);
 
-    res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    });
+    setSessionCookies(res, accessToken, refreshToken);
 
     res.status(200).json({
       message: 'Logged in successfully',
       data: {
         user,
         accessToken,
-        refreshToken,
       },
     });
   },
 
   async refresh(req: Request, res: Response): Promise<void> {
-    const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
+    const refreshToken = req.cookies?.refreshToken;
     const { accessToken, refreshToken: newRefreshToken } = await AuthService.refresh(refreshToken);
 
-    res.cookie('refreshToken', newRefreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    });
+    setSessionCookies(res, accessToken, newRefreshToken);
 
     res.status(200).json({
       message: 'Token refreshed successfully',
       data: {
         accessToken,
-        refreshToken: newRefreshToken,
       },
     });
   },
 
   async logout(req: Request, res: Response): Promise<void> {
-    const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
+    const refreshToken = req.cookies?.refreshToken;
     await AuthService.logout(refreshToken);
 
-    res.clearCookie('refreshToken');
+    res.clearCookie('accessToken', sessionCookieOptions);
+    res.clearCookie('refreshToken', sessionCookieOptions);
     res.status(200).json({
       message: 'Logged out successfully',
     });
@@ -96,19 +96,13 @@ const AuthController = {
     const { code } = req.query;
     const { user, accessToken, refreshToken } = await AuthService.googleAuthCallback(code as string);
 
-    res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    });
+    setSessionCookies(res, accessToken, refreshToken);
 
     res.status(200).json({
       message: 'Logged in successfully',
       data: {
         user,
         accessToken,
-        refreshToken,
       },
     });
   },

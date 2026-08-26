@@ -1,11 +1,8 @@
-import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
-import { generateAccessToken, generateRefreshToken, generateURI } from '../utils';
-import { BadRequestError, UnauthorizedError, NotFoundError } from '../errors/ApiError';
+import { generateAccessToken, generateRefreshToken, generateURI } from '../utils/index.js';
+import { BadRequestError, UnauthorizedError, NotFoundError } from '../errors/ApiError.js';
 import jwt from 'jsonwebtoken';
-
-
-const prisma = new PrismaClient();
+import { prisma } from '../prisma.js';
 
 const AuthService = {
   async register(email: string, password: string, name?: string) {

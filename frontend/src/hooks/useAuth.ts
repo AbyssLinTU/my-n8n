@@ -120,3 +120,23 @@ export const useGoogleCallbackMutation = (
   });
 };
 
+export const useAuth = () => {
+  const currentUserQuery = useCurrentUserQuery();
+  const logoutMutation = useLogoutMutation();
+
+  const user = currentUserQuery.data?.data;
+  const isAuthenticated = Boolean(user);
+
+  const logout = () => {
+    logoutMutation.mutate(undefined);
+  };
+
+  return {
+    user,
+    isAuthenticated,
+    isLoading: currentUserQuery.isLoading,
+    logout,
+  };
+};
+
+

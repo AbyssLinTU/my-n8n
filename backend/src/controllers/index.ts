@@ -1,5 +1,5 @@
-export { default as AuthController } from './AuthController';
-export { default as CredentialsController } from './CredentialsController';
-export { default as ExecutionController } from './ExecutionController';
-export { default as UserController } from './UserController';
-export { default as WorkflowController } from './WorkflowController';
+export { default as AuthController } from './AuthController.js';
+export { default as CredentialsController } from './CredentialsController.js';
+export { default as ExecutionController } from './ExecutionController.js';
+export { default as UserController } from './UserController.js';
+export { default as WorkflowController } from './WorkflowController.js';

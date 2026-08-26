@@ -1,5 +1,5 @@
-export { default as AuthService } from './AuthService';
-export { default as CredentialsService } from './CredentialsService';
-export { default as ExecutionService } from './ExecutionService';
-export { default as UserService } from './UserService';
-export { default as WorkflowService } from './WorkflowService';
+export { default as AuthService } from './AuthService.js';
+export { default as CredentialsService } from './CredentialsService.js';
+export { default as ExecutionService } from './ExecutionService.js';
+export { default as UserService } from './UserService.js';
+export { default as WorkflowService } from './WorkflowService.js';

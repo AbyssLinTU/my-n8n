@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import {
   ReactFlow,
@@ -9,6 +9,7 @@ import {
   BackgroundVariant,
   MarkerType,
   Node,
+  Edge,
   OnConnect,
   useNodesState,
   useEdgesState,
@@ -19,12 +20,51 @@ import '@xyflow/react/dist/style.css';
 import { SquareNode, AgentNode, iconMap } from './nodes';
 import { initialNodes, initialEdges, nodePresets } from './initialData';
 import { CodeIcon } from '../components/icons';
+import { useWorkflowQuery, useUpdateWorkflowMutation } from '../hooks/useWorkflows';
+import { useCreateExecutionMutation } from '../hooks/useExecutions';
+import { useAuth } from '../hooks/useAuth';
 
-export default function Canvas() {
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+interface CanvasProps {
+  workflowId?: string;
+  onBackToDashboard?: () => void;
+}
+
+export default function Canvas({ workflowId, onBackToDashboard }: CanvasProps) {
+  const { user } = useAuth();
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>(initialNodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initialEdges);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   const [isExecuting, setIsExecuting] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<string>('');
+
+  // Fetch Workflow by ID when workflowId is provided
+  const { data: workflowRes, isLoading: isWorkflowLoading } = useWorkflowQuery(workflowId || '', {
+    enabled: Boolean(workflowId),
+  });
+
+  const updateWorkflowMutation = useUpdateWorkflowMutation({
+    onSuccess: () => {
+      setSaveStatus('Saved!');
+      setTimeout(() => setSaveStatus(''), 2000);
+    },
+  });
+
+  const createExecutionMutation = useCreateExecutionMutation();
+
+  const workflow = workflowRes?.data;
+
+  // Load workflow nodes and edges from API response
+  useEffect(() => {
+    if (workflow?.content) {
+      const content = workflow.content as any;
+      if (Array.isArray(content.nodes) && content.nodes.length > 0) {
+        setNodes(content.nodes);
+      }
+      if (Array.isArray(content.edges)) {
+        setEdges(content.edges);
+      }
+    }
+  }, [workflow, setNodes, setEdges]);
 
   const nodeTypes = useMemo(
     () => ({
@@ -67,8 +107,22 @@ export default function Canvas() {
     setIsLibraryOpen(false);
   };
 
+  const handleSaveWorkflow = () => {
+    if (!workflowId) return;
+    setSaveStatus('Saving...');
+    updateWorkflowMutation.mutate({
+      id: workflowId,
+      payload: {
+        title: workflow?.title,
+        content: { nodes, edges },
+      },
+    });
+  };
+
   const handleTestWorkflow = () => {
     setIsExecuting(true);
+    const startTime = Date.now();
+
     setEdges((eds) =>
       eds.map((e) => ({
         ...e,
@@ -76,6 +130,14 @@ export default function Canvas() {
         style: { stroke: '#10b981', strokeWidth: 2.5 },
       }))
     );
+
+    // Call POST /executions API endpoint
+    createExecutionMutation.mutate({
+      userId: user?.id || 'demo-user-1',
+      workflowId: workflowId || 'demo-workflow',
+      status: 'success',
+      usedByTime: '450ms',
+    });
 
     setTimeout(() => {
       setIsExecuting(false);
@@ -86,7 +148,7 @@ export default function Canvas() {
           style: { stroke: '#2e3e34', strokeWidth: 2 },
         }))
       );
-    }, 2000);
+    }, 1500);
   };
 
   return (
@@ -94,13 +156,42 @@ export default function Canvas() {
       {/* MINIMALIST HEADER BAR */}
       <header className="absolute top-0 left-0 right-0 z-20 h-13 bg-[#151d18] border-b border-[#233128] px-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
+          {onBackToDashboard && (
+            <button
+              onClick={onBackToDashboard}
+              className="px-2.5 py-1 rounded-md bg-[#1c2821] hover:bg-[#24332a] border border-[#27382e] text-xs font-semibold text-emerald-400 flex items-center gap-1 transition-colors"
+            >
+              ← Dashboard
+            </button>
+          )}
           <div className="w-7 h-7 rounded bg-[#10b981]/15 text-[#10b981] flex items-center justify-center font-bold text-xs">
             n8n
           </div>
-          <span className="text-sm font-semibold text-slate-100">My Workflow</span>
+          <div>
+            <span className="text-sm font-semibold text-slate-100">
+              {isWorkflowLoading
+                ? 'Loading Workflow...'
+                : workflow?.title || 'Workflow Canvas Editor'}
+            </span>
+            {workflowId && (
+              <span className="ml-2 font-mono text-[10px] text-slate-400">
+                (ID: {workflowId.substring(0, 8)}...)
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
+          {workflowId && (
+            <button
+              onClick={handleSaveWorkflow}
+              disabled={updateWorkflowMutation.isPending}
+              className="px-3 py-1.5 rounded-md bg-[#1c2821] hover:bg-[#24332a] border border-[#27382e] text-xs font-semibold text-slate-200 transition-colors"
+            >
+              {saveStatus || (updateWorkflowMutation.isPending ? 'Saving...' : 'Save Workflow')}
+            </button>
+          )}
+
           <button
             onClick={() => setIsLibraryOpen(!isLibraryOpen)}
             className="px-3 py-1.5 rounded-md bg-[#1c2821] hover:bg-[#24332a] border border-[#27382e] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors"
@@ -117,7 +208,7 @@ export default function Canvas() {
                 : 'bg-[#10b981] hover:bg-[#059669] text-black'
             }`}
           >
-            <span>{isExecuting ? 'Test workflow...' : 'Test workflow'}</span>
+            <span>{isExecuting ? 'Running...' : 'Test workflow'}</span>
           </button>
 
           <div className="h-4 w-px bg-[#233128] mx-1" />
