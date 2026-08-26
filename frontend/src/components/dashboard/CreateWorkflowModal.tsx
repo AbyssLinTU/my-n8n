@@ -2,26 +2,32 @@
 import React, { useState } from 'react';
 import { useCreateWorkflowMutation } from '../../hooks/useWorkflows';
 import { useAuth } from '../../hooks/useAuth';
+import { initialNodes, initialEdges } from '../../canvas/initialData';
 import { PlusIcon } from '../icons';
 
 interface CreateWorkflowModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSuccessCreated?: (workflowId: string) => void;
 }
 
 export const CreateWorkflowModal: React.FC<CreateWorkflowModalProps> = ({
   isOpen,
   onClose,
+  onSuccessCreated,
 }) => {
   const { user } = useAuth();
   const [title, setTitle] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   const createWorkflowMutation = useCreateWorkflowMutation({
-    onSuccess: () => {
+    onSuccess: (res) => {
       setTitle('');
       setErrorMsg('');
       onClose();
+      if (res?.data?.id && onSuccessCreated) {
+        onSuccessCreated(res.data.id);
+      }
     },
     onError: (err) => {
       setErrorMsg(err.message || 'Failed to create workflow');
@@ -42,15 +48,8 @@ export const CreateWorkflowModal: React.FC<CreateWorkflowModalProps> = ({
       userId,
       title: title.trim(),
       content: {
-        nodes: [
-          {
-            id: 'trigger-1',
-            type: 'squareNode',
-            position: { x: 250, y: 150 },
-            data: { label: 'Webhook Trigger', iconType: 'webhook', isTrigger: true },
-          },
-        ],
-        edges: [],
+        nodes: initialNodes,
+        edges: initialEdges,
       },
     });
   };

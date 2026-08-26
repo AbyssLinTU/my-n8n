@@ -84,26 +84,43 @@ export const nodePresets = [
     label: 'Cron Schedule',
     type: 'squareNode',
     iconType: 'clock',
+    nodeType: 'trigger',
     isTrigger: true,
+  },
+  {
+    label: 'HTTP Request',
+    type: 'apiRequestNode',
+    iconType: 'globe',
+    nodeType: 'http',
   },
   {
     label: 'Code Script',
     type: 'squareNode',
     iconType: 'code',
+    nodeType: 'code',
   },
   {
     label: 'AI Agent',
     type: 'agentNode',
     iconType: 'openai',
+    nodeType: 'agent',
   },
   {
     label: 'Telegram Bot',
     type: 'squareNode',
     iconType: 'telegram',
+    nodeType: 'telegram',
   },
   {
     label: 'PostgreSQL',
     type: 'squareNode',
     iconType: 'postgres',
+    nodeType: 'postgres',
+  },
+  {
+    label: 'Router / IF Condition',
+    type: 'squareNode',
+    iconType: 'logic',
+    nodeType: 'router',
   },
 ];

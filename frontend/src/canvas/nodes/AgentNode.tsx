@@ -3,14 +3,32 @@ import { Handle, Position } from '@xyflow/react';
 import { OpenAIIcon } from '../../components/icons';
 
 export const AgentNode = ({ data, selected }: any) => {
+  const isExecuting = data.isExecuting;
+  const lastStatus = data.lastStatus;
+
   return (
     <div
-      className={`w-[230px] rounded-xl p-3.5 bg-[#17201a] border transition-all duration-150 shadow-lg ${
-        selected
+      className={`w-[230px] rounded-xl p-3.5 bg-[#17201a] border transition-all duration-200 shadow-lg relative ${
+        isExecuting
+          ? 'border-[#10b981] ring-4 ring-[#10b981]/50 bg-[#1c2e23] scale-[1.02] shadow-[0_0_20px_rgba(16,185,129,0.4)]'
+          : selected
           ? 'border-[#10b981] ring-2 ring-[#10b981]/40'
           : 'border-[#27382e] hover:border-[#384e40]'
       }`}
     >
+      {isExecuting && (
+        <div className="absolute -top-2 right-3 bg-[#10b981] text-black font-extrabold text-[8px] font-mono px-2 py-0.5 rounded-full animate-bounce shadow z-10">
+          EXECUTING...
+        </div>
+      )}
+
+      {!isExecuting && lastStatus && (
+        <span
+          className="absolute -top-1.5 -right-1.5 text-[9px] font-mono font-bold w-4.5 h-4.5 rounded-full border bg-emerald-500 text-black border-emerald-400 flex items-center justify-center shadow z-10"
+        >
+          ✓
+        </span>
+      )}
       <Handle
         type="target"
         position={Position.Left}

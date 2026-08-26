@@ -16,9 +16,15 @@ import Cookies from 'js-cookie';
 export const useCurrentUserQuery = (
   options?: Partial<UseQueryOptions<ApiResponse<User>, Error>>
 ) => {
+  const hasToken =
+    Boolean(Cookies.get('accessToken')) ||
+    (typeof window !== 'undefined' && Boolean(localStorage.getItem('accessToken')));
+
   return useQuery<ApiResponse<User>, Error>({
     queryKey: queryKeys.auth.me(),
     queryFn: () => getMeApi(),
+    enabled: hasToken,
+    retry: false,
     ...options,
   });
 };

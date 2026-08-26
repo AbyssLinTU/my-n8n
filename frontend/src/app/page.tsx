@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Sidebar,
   OverviewMetrics,
@@ -21,8 +22,15 @@ import { useExecutionsQuery } from '../hooks/useExecutions';
 import { useAuth } from '../hooks/useAuth';
 
 export default function HomePage() {
-  const { user } = useAuth();
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const userId = user?.id;
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isAuthLoading && !isAuthenticated) {
+      router.push('/login');
+    }
+  }, [isAuthLoading, isAuthenticated, router]);
 
   // Active Navigation Tab & Selected Workflow for Canvas
   const [activeTab, setActiveTab] = useState<TabType>('overview');
@@ -44,19 +52,12 @@ export default function HomePage() {
   const executions = executionsRes?.data || [];
 
   const handleOpenCanvas = (workflowId?: string) => {
-    setSelectedWorkflowId(workflowId);
-    setActiveTab('canvas');
+    if (workflowId) {
+      router.push(`/workflows/${workflowId}`);
+    } else {
+      setIsCreateWorkflowOpen(true);
+    }
   };
-
-  // Full screen ReactFlow Canvas mode toggle
-  if (activeTab === 'canvas') {
-    return (
-      <Canvas
-        workflowId={selectedWorkflowId}
-        onBackToDashboard={() => setActiveTab('overview')}
-      />
-    );
-  }
 
   const getTabTitle = () => {
     switch (activeTab) {
@@ -102,7 +103,7 @@ export default function HomePage() {
       <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        onOpenCreateWorkflow={() => setIsCreateWorkflowOpen(true)}
+        onOpenCreateWorkflow={() => handleOpenCanvas()}
       />
 
       {/* MAIN CONTENT AREA */}
@@ -142,17 +143,17 @@ export default function HomePage() {
               ) : (
                 <div className="relative inline-flex rounded-lg shadow-md shadow-[#ff5c35]/20">
                   <button
-                    onClick={() => setIsCreateWorkflowOpen(true)}
+                    onClick={() => handleOpenCanvas()}
                     className="px-4 py-2 rounded-l-lg bg-[#ff5c35] hover:bg-[#e04b27] text-white text-xs font-semibold flex items-center gap-2 transition-colors"
                   >
                     <PlusIcon className="w-4 h-4 text-white" />
                     <span>Create workflow</span>
                   </button>
                   <button
-                    onClick={() => setIsCreateWorkflowOpen(true)}
-                    className="px-2 py-2 rounded-r-lg bg-[#ff5c35] hover:bg-[#e04b27] border-l border-white/20 text-white text-xs transition-colors"
+                    onClick={() => handleOpenCanvas()}
+                    className="px-2 py-2 rounded-r-lg bg-[#e04b27] hover:bg-[#c83e1c] text-white transition-colors border-l border-white/20"
                   >
-                    ∨
+                    <span className="text-[10px]">▼</span>
                   </button>
                 </div>
               )}
@@ -170,10 +171,9 @@ export default function HomePage() {
             />
           )}
 
-          {/* SEARCH AND FILTER BAR */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-2 border-b border-[#233128]">
-            {/* SUB TAB SELECTOR STRIP */}
-            <div className="flex items-center gap-4 text-xs font-medium">
+          {/* MAIN NAVIGATION TABS & SEARCH */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#233128] pb-3 text-xs font-medium">
+            <div className="flex items-center gap-6">
               <button
                 onClick={() => setActiveTab('overview')}
                 className={`pb-2 transition-colors relative ${
@@ -220,13 +220,13 @@ export default function HomePage() {
                 onClick={() => setActiveTab('executions')}
                 className={`pb-2 transition-colors relative ${
                   activeTab === 'executions'
-                    ? 'text-emerald-400 font-semibold'
+                    ? 'text-blue-400 font-semibold'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 Executions
                 {activeTab === 'executions' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-400 rounded-full" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-400 rounded-full" />
                 )}
               </button>
 
@@ -298,7 +298,7 @@ export default function HomePage() {
                 workflows={workflows}
                 isLoading={isWorkflowsLoading}
                 searchQuery={searchQuery}
-                onOpenCreateWorkflow={() => setIsCreateWorkflowOpen(true)}
+                onOpenCreateWorkflow={() => handleOpenCanvas()}
                 onOpenCanvas={handleOpenCanvas}
               />
             )}
@@ -331,6 +331,7 @@ export default function HomePage() {
       <CreateWorkflowModal
         isOpen={isCreateWorkflowOpen}
         onClose={() => setIsCreateWorkflowOpen(false)}
+        onSuccessCreated={(id) => router.push(`/workflows/${id}`)}
       />
 
       {/* CREATE CREDENTIAL MODAL */}
