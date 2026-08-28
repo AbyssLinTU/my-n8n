@@ -3,6 +3,7 @@ import { prisma } from '../prisma.js';
 import { NotFoundError } from '../errors/ApiError.js';
 import type { z } from 'zod';
 import type { credentialCreateSchema, credentialUpdateSchema } from '../validators.js';
+import redisClient from '../utils/redis.js';
 
 type CredentialCreateInput = z.infer<typeof credentialCreateSchema>;
 type CredentialUpdateInput = z.infer<typeof credentialUpdateSchema>;
@@ -28,11 +29,16 @@ const toPublicCredential = (credential: Credential) => {
 
 const CredentialsService = {
   async getAllCredentials(userId: string) {
+    const cached = await redisClient.get(`credentials:${userId}`);
+    if (cached) return JSON.parse(cached);
+
     const credentials = await prisma.credential.findMany({
       where: { userId },
       orderBy: { updatedAt: 'desc' },
     });
-    return credentials.map(toPublicCredential);
+    const result = credentials.map(toPublicCredential);
+    await redisClient.set(`credentials:${userId}`, JSON.stringify(result), { EX: 15 * 60 });
+    return result;
   },
 
   async getCredentialsByUserId(requesterId: string, userId: string) {
@@ -41,9 +47,15 @@ const CredentialsService = {
   },
 
   async getCredentialById(userId: string, id: string) {
+    const cached = await redisClient.get(`credential:${id}`);
+    if (cached) return JSON.parse(cached);
+
     const credential = await prisma.credential.findFirst({ where: { id, userId } });
     if (!credential) throw credentialNotFound(id);
-    return toPublicCredential(credential);
+
+    const result = toPublicCredential(credential);
+    await redisClient.set(`credential:${id}`, JSON.stringify(result), { EX: 15 * 60 });
+    return result;
   },
 
   async createCredential(userId: string, data: CredentialCreateInput) {
@@ -54,6 +66,8 @@ const CredentialsService = {
         content: data.content as Prisma.InputJsonValue,
       },
     });
+
+    await redisClient.del(`credentials:${userId}`);
     return toPublicCredential(credential);
   },
 
@@ -66,12 +80,18 @@ const CredentialsService = {
         ...(data.content !== undefined ? { content: data.content as Prisma.InputJsonValue } : {}),
       },
     });
+
+    await redisClient.del(`credential:${id}`);
+    await redisClient.del(`credentials:${userId}`);
     return toPublicCredential(credential);
   },
 
   async deleteCredential(userId: string, id: string) {
     await this.getCredentialById(userId, id);
     const credential = await prisma.credential.delete({ where: { id } });
+
+    await redisClient.del(`credential:${id}`);
+    await redisClient.del(`credentials:${userId}`);
     return toPublicCredential(credential);
   },
 };

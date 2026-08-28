@@ -2,6 +2,7 @@ import { prisma } from '../prisma.js';
 import { NotFoundError } from '../errors/ApiError.js';
 import type { z } from 'zod';
 import type { executionCreateSchema, executionUpdateSchema } from '../validators.js';
+import redisClient from '../utils/redis.js';
 
 type ExecutionCreateInput = z.infer<typeof executionCreateSchema>;
 type ExecutionUpdateInput = z.infer<typeof executionUpdateSchema>;
@@ -15,10 +16,16 @@ const executionNotFound = (id: string) => new NotFoundError(
 
 const ExecutionService = {
   async getAllExecutions(userId: string) {
-    return prisma.execution.findMany({
+    const cached = await redisClient.get(`executions:${userId}`);
+    if (cached) return JSON.parse(cached);
+
+    const executions = await prisma.execution.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
     });
+
+    await redisClient.set(`executions:${userId}`, JSON.stringify(executions), { EX: 15 * 60 });
+    return executions;
   },
 
   async getExecutionsByUserId(requesterId: string, userId: string) {
@@ -27,8 +34,13 @@ const ExecutionService = {
   },
 
   async getExecutionById(userId: string, id: string) {
+    const cached = await redisClient.get(`execution:${id}`);
+    if (cached) return JSON.parse(cached);
+
     const execution = await prisma.execution.findFirst({ where: { id, userId } });
     if (!execution) throw executionNotFound(id);
+
+    await redisClient.set(`execution:${id}`, JSON.stringify(execution), { EX: 15 * 60 });
     return execution;
   },
 
@@ -46,7 +58,7 @@ const ExecutionService = {
       );
     }
 
-    return prisma.execution.create({
+    const execution = await prisma.execution.create({
       data: {
         userId,
         workflowId: workflow.id,
@@ -54,19 +66,30 @@ const ExecutionService = {
         usedByTime: new Date(),
       },
     });
+
+    await redisClient.del(`executions:${userId}`);
+    return execution;
   },
 
   async updateExecution(userId: string, id: string, data: ExecutionUpdateInput) {
     await this.getExecutionById(userId, id);
-    return prisma.execution.update({
+    const updated = await prisma.execution.update({
       where: { id },
       data,
     });
+
+    await redisClient.del(`execution:${id}`);
+    await redisClient.del(`executions:${userId}`);
+    return updated;
   },
 
   async deleteExecution(userId: string, id: string) {
     await this.getExecutionById(userId, id);
-    return prisma.execution.delete({ where: { id } });
+    const deleted = await prisma.execution.delete({ where: { id } });
+
+    await redisClient.del(`execution:${id}`);
+    await redisClient.del(`executions:${userId}`);
+    return deleted;
   },
 };
 
