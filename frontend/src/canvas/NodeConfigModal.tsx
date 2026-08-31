@@ -1,3 +1,4 @@
+'use client'
 import React, { useState, useEffect } from 'react';
 import { Node, Edge } from '@xyflow/react';
 import { useForm } from 'react-hook-form';
@@ -5,24 +6,39 @@ import { useMutation } from '@tanstack/react-query';
 import { getNodeTypeCategory, executeNodeStep } from './utils/nodeRunner';
 import { ModalHeader, ModalInputPanel, ModalNodeForm, ModalOutputPanel } from './components/modal';
 import { NodeFormValues } from './components/modal/types';
+import { useWorkflowStore } from '../store/useWorkflowStore';
 
 interface NodeConfigModalProps {
-  node: Node | null;
+  node?: Node | null;
   nodes?: Node[];
   edges?: Edge[];
-  isOpen: boolean;
-  onClose: () => void;
-  onSaveNode: (nodeId: string, updatedData: any) => void;
+  isOpen?: boolean;
+  onClose?: () => void;
+  onSaveNode?: (nodeId: string, updatedData: any) => void;
 }
 
 export const NodeConfigModal: React.FC<NodeConfigModalProps> = ({
-  node,
-  nodes,
-  edges,
-  isOpen,
-  onClose,
-  onSaveNode,
+  node: propNode,
+  nodes: propNodes,
+  edges: propEdges,
+  isOpen: propIsOpen,
+  onClose: propOnClose,
+  onSaveNode: propOnSaveNode,
 }) => {
+  // Read from Zustand store as fallback / default
+  const storeNode = useWorkflowStore((s) => s.selectedNode);
+  const storeNodes = useWorkflowStore((s) => s.nodes);
+  const storeEdges = useWorkflowStore((s) => s.edges);
+  const storeUpdateNodeData = useWorkflowStore((s) => s.updateNodeData);
+  const storeSetSelectedNode = useWorkflowStore((s) => s.setSelectedNode);
+
+  const node = propNode !== undefined ? propNode : storeNode;
+  const nodes = propNodes !== undefined ? propNodes : storeNodes;
+  const edges = propEdges !== undefined ? propEdges : storeEdges;
+  const isOpen = propIsOpen !== undefined ? propIsOpen : Boolean(node);
+  const onClose = propOnClose ?? (() => storeSetSelectedNode(null));
+  const onSaveNode = propOnSaveNode ?? storeUpdateNodeData;
+
   const category = getNodeTypeCategory(node);
   const [resolvedInputContext, setResolvedInputContext] = useState<any>(node?.data?.inputContext);
 

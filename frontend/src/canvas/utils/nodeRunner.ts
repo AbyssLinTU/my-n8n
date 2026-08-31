@@ -1,6 +1,7 @@
 import { Node } from '@xyflow/react';
+import { NodeTypeCategory, NodeStepParams, StepResult } from '../../types';
 
-export type NodeTypeCategory = 'telegram' | 'router' | 'code' | 'postgres' | 'agent' | 'trigger' | 'http';
+export type { NodeTypeCategory, NodeStepParams, StepResult };
 
 export function evaluateTemplate(template: string, inputData: any): string {
   if (!template || typeof template !== 'string') return template;
@@ -40,21 +41,6 @@ export function getNodeTypeCategory(node: Node | null): NodeTypeCategory {
   return 'http';
 }
 
-export interface NodeStepParams {
-  category: NodeTypeCategory;
-  url: string;
-  apiKey: string;
-  prompt: string;
-  code: string;
-  payload: string;
-  method: string;
-  parsedInput: any;
-}
-
-export interface StepResult {
-  status: number | string;
-  testResult: any;
-}
 
 export async function executeNodeStep(params: NodeStepParams): Promise<StepResult> {
   const { category, url, apiKey, prompt, code, payload, method, parsedInput } = params;
@@ -158,9 +144,8 @@ export async function executeNodeStep(params: NodeStepParams): Promise<StepResul
         status: 200,
         testResult: {
           status: 'success',
-          agentResponse: `[AI Agent Response] Processed with prompt: "${prompt}". API Key: ${
-            apiKey ? '●●●●' + apiKey.slice(-4) : 'Default key used'
-          }`,
+          agentResponse: `[AI Agent Response] Processed with prompt: "${prompt}". API Key: ${apiKey ? '●●●●' + apiKey.slice(-4) : 'Default key used'
+            }`,
           timestamp: new Date().toISOString(),
         },
       };

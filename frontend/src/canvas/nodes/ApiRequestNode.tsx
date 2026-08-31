@@ -73,13 +73,12 @@ export const ApiRequestNode = ({ data, selected }: { data: ApiNodeData; selected
 
   return (
     <div
-      className={`w-[310px] rounded-xl bg-[#17201a] border transition-all duration-200 shadow-xl overflow-hidden relative ${
-        isExecutingActive
+      className={`w-[310px] rounded-xl bg-[#17201a] border transition-all duration-200 shadow-xl overflow-hidden relative ${isExecutingActive
           ? 'border-[#10b981] ring-4 ring-[#10b981]/50 bg-[#1c2e23] scale-[1.01] shadow-[0_0_20px_rgba(16,185,129,0.4)]'
           : selected
-          ? 'border-[#10b981] ring-2 ring-[#10b981]/40'
-          : 'border-[#27382e] hover:border-[#384e40]'
-      }`}
+            ? 'border-[#10b981] ring-2 ring-[#10b981]/40'
+            : 'border-[#27382e] hover:border-[#384e40]'
+        }`}
     >
       {isExecutingActive && (
         <div className="absolute top-2 right-14 bg-[#10b981] text-black font-extrabold text-[8px] font-mono px-2 py-0.5 rounded-full animate-bounce shadow z-20">
@@ -153,11 +152,10 @@ export const ApiRequestNode = ({ data, selected }: { data: ApiNodeData; selected
 
           {status && (
             <span
-              className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded border ${
-                status === 200 || status === 201
+              className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded border ${status === 200 || status === 201
                   ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
                   : 'bg-rose-500/20 text-rose-400 border-rose-500/30'
-              }`}
+                }`}
             >
               Status: {status}
             </span>
