@@ -256,8 +256,18 @@ export default function Canvas({ workflowId, onBackToDashboard }: CanvasProps) {
 
       // Gather outputs from predecessor nodes as $input
       const predIds = predList[currentId] || [];
-      const predOutputs = predIds.map((pid) => nodeOutputs.get(pid)).filter(Boolean);
-      const inputContext = predOutputs.length === 1 ? predOutputs[0] : predOutputs;
+      const rawPredOutputs = predIds.map((pid) => nodeOutputs.get(pid)).filter((val) => val !== undefined && val !== null);
+      
+      const unwrapPayload = (out: any) => {
+        if (!out || typeof out !== 'object') return out;
+        if ('output' in out && out.output !== undefined) return out.output;
+        if ('outputData' in out && out.outputData !== undefined) return out.outputData;
+        if ('passedData' in out && out.passedData !== undefined) return out.passedData;
+        return out;
+      };
+
+      const predOutputs = rawPredOutputs.map(unwrapPayload);
+      const inputContext = predOutputs.length === 1 ? predOutputs[0] : predOutputs.length > 1 ? predOutputs : undefined;
 
       // Execute current node logic
       let nodeResult: any;
@@ -291,6 +301,7 @@ export default function Canvas({ workflowId, onBackToDashboard }: CanvasProps) {
 
         const isTelegram =
           currentNode.data?.iconType === 'telegram' ||
+          currentNode.data?.nodeType === 'telegram' ||
           (currentNode.data?.label as string)?.toLowerCase().includes('telegram');
 
         const isPostgres =
@@ -341,17 +352,38 @@ export default function Canvas({ workflowId, onBackToDashboard }: CanvasProps) {
           };
         } else if (isTelegram) {
           const rawChatId = (currentNode.data?.url as string) || '@my_channel';
-          const rawMessage = (currentNode.data?.prompt as string) || 'Notification from my-n8n';
+          const rawMessage = (currentNode.data?.prompt as string) || (currentNode.data?.payload as string) || 'Notification from my-n8n';
+          const token = (currentNode.data?.apiKey as string) || '';
+
           const chatId = inputContext ? evaluateTemplate(rawChatId, inputContext) : rawChatId;
           const text = inputContext ? evaluateTemplate(rawMessage, inputContext) : rawMessage;
 
-          nodeResult = {
-            service: 'Telegram Bot',
-            chatId,
-            text,
-            status: 'sent',
-            timestamp: new Date().toISOString(),
-          };
+          if (token && token.includes(':')) {
+            try {
+              const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: chatId, text }),
+              });
+              const json = await res.json();
+              nodeStatus = res.status;
+              nodeResult = json;
+            } catch (err: any) {
+              nodeStatus = 500;
+              nodeResult = { error: err.message || 'Telegram send message failed' };
+            }
+          } else {
+            nodeResult = {
+              ok: true,
+              status: 'sent_mock',
+              details: {
+                chatId,
+                text,
+                tokenUsed: token ? '●●●●' + token.slice(-4) : 'Mock Token',
+                timestamp: new Date().toISOString(),
+              },
+            };
+          }
         } else if (isPostgres) {
           const rawQuery = (currentNode.data?.code as string) || 'SELECT * FROM users;';
           const query = inputContext ? evaluateTemplate(rawQuery, inputContext) : rawQuery;
@@ -648,6 +680,8 @@ export default function Canvas({ workflowId, onBackToDashboard }: CanvasProps) {
       {/* DOUBLE CLICK NODE CONFIGURATION MODAL */}
       <NodeConfigModal
         node={selectedNodeForConfig}
+        nodes={nodes}
+        edges={edges}
         isOpen={Boolean(selectedNodeForConfig)}
         onClose={() => setSelectedNodeForConfig(null)}
         onSaveNode={handleSaveNodeData}
