@@ -25,7 +25,6 @@ const CLEANUP_ANIMATION_DELAY_MS = 1000;
 const DEFAULT_WORKFLOW_ID = 'demo-workflow';
 const DEFAULT_USER_ID = 'demo-user-1';
 
-export type { WorkflowState };
 
 export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   nodes: initialNodes,

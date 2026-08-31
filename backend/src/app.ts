@@ -17,7 +17,6 @@ app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 app.use(metricsMiddleware);
 app.use('/metrics', metricsHandler)
-// Apply Redis Rate Limiting globally to all /api routes (100 req / minute per IP/user)
 app.use('/api', rateLimiter({ limit: 100, windowSeconds: 60 }));
 app.use('/api', AuthRouter);
 app.use('/api', WorkflowRouter);

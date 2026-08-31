@@ -9,16 +9,40 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
+    env:
+      CI: true
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: 'npm'
+
       - name: Install Root Dependencies
-        run: npm install
+        run: npm ci
+
       - name: Install Frontend Dependencies
-        run: cd frontend && npm install
+        run: cd frontend && npm ci
+
       - name: Install Backend Dependencies
-        run: cd backend && npm install
+        run: cd backend && npm ci
+
+      - name: Run Frontend Type Check
+        run: cd frontend && npx tsc --noEmit
+
+      - name: Run Backend Type Check
+        run: cd backend && npx tsc --noEmit
+
+      - name: Run Frontend Tests
+        run: cd frontend && npm run test -- --watchAll=false
+
+      - name: Run Backend Tests
+        run: cd backend && npm run test -- --watchAll=false
+
       - name: Run Build
         run: npm run build
