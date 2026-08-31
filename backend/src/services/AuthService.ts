@@ -3,6 +3,7 @@ import { generateAccessToken, generateRefreshToken, generateURI } from '../utils
 import { BadRequestError, UnauthorizedError, NotFoundError } from '../errors/ApiError.js';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../prisma.js';
+import { s3Client } from '@/utils/s3Client.js';
 
 const AuthService = {
   async register(email: string, password: string, name?: string) {
@@ -34,7 +35,6 @@ const AuthService = {
         role: 'USER',
       },
     });
-
     const accessToken = generateAccessToken({ id: newUser.id, email: newUser.email, role: newUser.role });
     const refreshToken = generateRefreshToken({ id: newUser.id, email: newUser.email, role: newUser.role });
 
