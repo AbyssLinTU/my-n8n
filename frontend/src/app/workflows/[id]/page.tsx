@@ -27,9 +27,9 @@ export default function WorkflowDetailPage() {
 
   if (isAuthLoading || (isWorkflowLoading && workflowId)) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-[#0f1411] text-slate-100 font-sans">
+      <div className="flex h-screen w-screen items-center justify-center bg-bg text-slate-100 font-sans">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#10b981]/15 text-[#10b981] flex items-center justify-center font-bold text-base animate-pulse">
+          <div className="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center font-bold text-base animate-pulse">
             ⚡
           </div>
           <span className="text-xs text-slate-400 font-mono">Loading workflow from backend...</span>

@@ -73,15 +73,15 @@ export const ApiRequestNode = ({ data, selected }: { data: ApiNodeData; selected
 
   return (
     <div
-      className={`w-[310px] rounded-xl bg-[#17201a] border transition-all duration-200 shadow-xl overflow-hidden relative ${isExecutingActive
-          ? 'border-[#10b981] ring-4 ring-[#10b981]/50 bg-[#1c2e23] scale-[1.01] shadow-[0_0_20px_rgba(16,185,129,0.4)]'
+      className={`w-[310px] rounded-xl bg-surface-1 border transition-all duration-200 shadow-xl overflow-hidden relative ${isExecutingActive
+          ? 'border-accent ring-4 ring-accent/50 bg-surface-2 scale-[1.01] shadow-[0_0_20px_rgba(16,185,129,0.4)]'
           : selected
-            ? 'border-[#10b981] ring-2 ring-[#10b981]/40'
-            : 'border-[#27382e] hover:border-[#384e40]'
+            ? 'border-accent ring-2 ring-accent/40'
+            : 'border-border-strong hover:border-border-strong'
         }`}
     >
       {isExecutingActive && (
-        <div className="absolute top-2 right-14 bg-[#10b981] text-black font-extrabold text-[8px] font-mono px-2 py-0.5 rounded-full animate-bounce shadow z-20">
+        <div className="absolute top-2 right-14 bg-accent text-black font-extrabold text-[8px] font-mono px-2 py-0.5 rounded-full animate-bounce shadow z-20">
           EXECUTING...
         </div>
       )}
@@ -89,14 +89,14 @@ export const ApiRequestNode = ({ data, selected }: { data: ApiNodeData; selected
       <Handle
         type="target"
         position={Position.Left}
-        className="!w-3 !h-3 !bg-[#10b981] !border-2 !border-[#111613]"
+        className="!w-3 !h-3 !bg-accent !border-2 !border-bg"
         title="Input Data Handle"
       />
 
       {/* Node Header */}
-      <div className="p-3 bg-[#111814] border-b border-[#233229] flex items-center justify-between">
+      <div className="p-3 bg-bg border-b border-border flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#1b2720] border border-[#2d3f34] flex items-center justify-center text-[#10b981]">
+          <div className="w-8 h-8 rounded-lg bg-surface-1 border border-border-strong flex items-center justify-center text-accent">
             <GlobeIcon className="w-4 h-4" />
           </div>
           <div>
@@ -111,7 +111,7 @@ export const ApiRequestNode = ({ data, selected }: { data: ApiNodeData; selected
         <select
           value={method}
           onChange={(e) => setMethod(e.target.value as any)}
-          className={`text-[10px] font-bold font-mono px-2 py-0.5 rounded border ${methodColors[method]} bg-[#151d18] focus:outline-none cursor-pointer`}
+          className={`text-[10px] font-bold font-mono px-2 py-0.5 rounded border ${methodColors[method]} bg-surface-1 focus:outline-none cursor-pointer`}
           onClick={(e) => e.stopPropagation()}
         >
           <option value="GET">GET</option>
@@ -131,7 +131,7 @@ export const ApiRequestNode = ({ data, selected }: { data: ApiNodeData; selected
             onChange={(e) => setUrl(e.target.value)}
             onClick={(e) => e.stopPropagation()}
             placeholder="https://api.example.com/data"
-            className="w-full px-2.5 py-1.5 rounded bg-[#111613] border border-[#27382e] text-slate-200 text-[11px] font-mono focus:border-[#10b981] focus:outline-none"
+            className="w-full px-2.5 py-1.5 rounded bg-bg border border-border-strong text-slate-200 text-[11px] font-mono focus:border-accent focus:outline-none"
           />
         </div>
 
@@ -140,7 +140,7 @@ export const ApiRequestNode = ({ data, selected }: { data: ApiNodeData; selected
           <button
             onClick={handleTestCall}
             disabled={isExecuting}
-            className="px-3 py-1 rounded bg-[#10b981] hover:bg-[#059669] text-black font-semibold text-[11px] flex items-center gap-1.5 transition-all shadow disabled:opacity-50"
+            className="px-3 py-1 rounded bg-accent hover:bg-accent-hover text-black font-semibold text-[11px] flex items-center gap-1.5 transition-all shadow disabled:opacity-50"
           >
             {isExecuting ? (
               <span className="animate-spin">⏳</span>
@@ -164,11 +164,11 @@ export const ApiRequestNode = ({ data, selected }: { data: ApiNodeData; selected
 
         {/* Output Data Preview */}
         {response && (
-          <div className="mt-2 pt-2 border-t border-[#233229]">
+          <div className="mt-2 pt-2 border-t border-border">
             <span className="text-[10px] font-mono text-emerald-400 font-semibold block mb-1 flex items-center gap-1">
               <CheckIcon className="w-3 h-3" /> Output Payload:
             </span>
-            <pre className="p-2 rounded bg-[#0d120f] border border-[#1f2c24] text-[10px] font-mono text-slate-300 max-h-24 overflow-y-auto whitespace-pre-wrap break-all">
+            <pre className="p-2 rounded bg-bg border border-surface-2 text-[10px] font-mono text-slate-300 max-h-24 overflow-y-auto whitespace-pre-wrap break-all">
               {JSON.stringify(response, null, 2)}
             </pre>
           </div>
@@ -179,7 +179,7 @@ export const ApiRequestNode = ({ data, selected }: { data: ApiNodeData; selected
       <Handle
         type="source"
         position={Position.Right}
-        className="!w-3 !h-3 !bg-[#10b981] !border-2 !border-[#111613]"
+        className="!w-3 !h-3 !bg-accent !border-2 !border-bg"
         title="Output Data Handle"
       />
     </div>
