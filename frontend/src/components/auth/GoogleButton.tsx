@@ -21,7 +21,7 @@ export const GoogleButton: React.FC<GoogleButtonProps> = ({
     <button
       type="button"
       onClick={handleGoogleLogin}
-      className={`w-full mb-4 py-2.5 px-4 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-2.5 bg-[#111613] hover:bg-[#18221b] border border-[#233128] text-slate-200 shadow-md active:scale-[0.99] ${className}`}
+      className={`w-full mb-4 py-2.5 px-4 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-2.5 bg-bg hover:bg-surface-1 border border-border text-slate-200 shadow-md active:scale-[0.99] ${className}`}
     >
       <GoogleIcon />
       <span>{label}</span>

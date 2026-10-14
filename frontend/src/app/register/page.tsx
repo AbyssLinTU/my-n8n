@@ -104,7 +104,7 @@ export default function RegisterPage() {
     serverError;
 
   return (
-    <div className="relative min-h-screen w-full bg-[#111613] text-slate-200 flex flex-col items-center justify-center p-4 font-sans select-none overflow-hidden py-12">
+    <div className="relative min-h-screen w-full bg-bg text-slate-200 flex flex-col items-center justify-center p-4 font-sans select-none overflow-hidden py-12">
       {/* Background Decorative Canvas Grid */}
       <div
         className="absolute inset-0 opacity-20 pointer-events-none"
@@ -118,7 +118,7 @@ export default function RegisterPage() {
       <div className="absolute top-6 left-6 z-10">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#151d18] border border-[#233128] hover:border-[#10b981]/50 text-xs font-medium text-slate-300 hover:text-white transition-all shadow-md group"
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-1 border border-border hover:border-accent/50 text-xs font-medium text-slate-300 hover:text-white transition-all shadow-md group"
         >
           <span className="group-hover:-translate-x-0.5 transition-transform">
             <ArrowLeftIcon />
@@ -131,7 +131,7 @@ export default function RegisterPage() {
       <div className="w-full max-w-md z-10">
         {/* Logo and Brand Title */}
         <div className="flex flex-col items-center mb-6 text-center">
-          <div className="w-12 h-12 rounded-xl bg-[#10b981]/15 border border-[#10b981]/30 text-[#10b981] flex items-center justify-center font-bold text-lg mb-3 shadow-[0_0_20px_rgba(16,185,129,0.15)]">
+          <div className="w-12 h-12 rounded-xl bg-accent/15 border border-accent/30 text-accent flex items-center justify-center font-bold text-lg mb-3 shadow-[0_0_20px_rgba(16,185,129,0.15)]">
             n8n
           </div>
           <h1 className="text-2xl font-bold text-slate-100 tracking-tight">Create an Account</h1>
@@ -139,7 +139,7 @@ export default function RegisterPage() {
         </div>
 
         {/* Card */}
-        <div className="bg-[#151d18] border border-[#233128] rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-sm">
+        <div className="bg-surface-1 border border-border rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-sm">
           {success ? (
             <div className="py-6 text-center flex flex-col items-center animate-fadeIn">
               <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-4">
@@ -149,7 +149,7 @@ export default function RegisterPage() {
               <p className="text-xs text-slate-400 mb-6">Your account has been created. You can now start building workflows.</p>
               <Link
                 href="/login"
-                className="w-full py-2.5 px-4 rounded-lg bg-[#10b981] hover:bg-[#059669] text-black font-semibold text-xs transition-colors flex items-center justify-center shadow-lg"
+                className="w-full py-2.5 px-4 rounded-lg bg-accent hover:bg-accent-hover text-black font-semibold text-xs transition-colors flex items-center justify-center shadow-lg"
               >
                 Proceed to Sign In
               </Link>
@@ -160,8 +160,8 @@ export default function RegisterPage() {
               <GoogleButton label="Continue with Google" />
 
               <div className="relative mb-5 flex items-center justify-center">
-                <div className="border-t border-[#233128] w-full" />
-                <span className="absolute bg-[#151d18] px-2 text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Or with email</span>
+                <div className="border-t border-border w-full" />
+                <span className="absolute bg-surface-1 px-2 text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Or with email</span>
               </div>
 
               <form onSubmit={handleFormSubmit} noValidate className="space-y-4">
@@ -187,7 +187,7 @@ export default function RegisterPage() {
                     type="text"
                     {...register('name')}
                     placeholder="Alex Mercer"
-                    className="w-full bg-[#111613] border border-[#233128] focus:border-[#10b981] focus:ring-1 focus:ring-[#10b981] text-slate-100 text-xs rounded-lg pl-10 pr-3 py-2.5 outline-none transition-all placeholder:text-slate-500"
+                    className="w-full bg-bg border border-border focus:border-accent focus:ring-1 focus:ring-accent text-slate-100 text-xs rounded-lg pl-10 pr-3 py-2.5 outline-none transition-all placeholder:text-slate-500"
                   />
                 </div>
               </div>
@@ -205,7 +205,7 @@ export default function RegisterPage() {
                     type="email"
                     {...register('email')}
                     placeholder="alex@example.com"
-                    className="w-full bg-[#111613] border border-[#233128] focus:border-[#10b981] focus:ring-1 focus:ring-[#10b981] text-slate-100 text-xs rounded-lg pl-10 pr-3 py-2.5 outline-none transition-all placeholder:text-slate-500"
+                    className="w-full bg-bg border border-border focus:border-accent focus:ring-1 focus:ring-accent text-slate-100 text-xs rounded-lg pl-10 pr-3 py-2.5 outline-none transition-all placeholder:text-slate-500"
                   />
                 </div>
               </div>
@@ -223,7 +223,7 @@ export default function RegisterPage() {
                     type={showPassword ? 'text' : 'password'}
                     {...register('password')}
                     placeholder="At least 6 characters"
-                    className="w-full bg-[#111613] border border-[#233128] focus:border-[#10b981] focus:ring-1 focus:ring-[#10b981] text-slate-100 text-xs rounded-lg pl-10 pr-10 py-2.5 outline-none transition-all placeholder:text-slate-500"
+                    className="w-full bg-bg border border-border focus:border-accent focus:ring-1 focus:ring-accent text-slate-100 text-xs rounded-lg pl-10 pr-10 py-2.5 outline-none transition-all placeholder:text-slate-500"
                   />
                   <button
                     type="button"
@@ -236,7 +236,7 @@ export default function RegisterPage() {
                 {/* Password strength meter */}
                 {watchPassword && (
                   <div className="mt-2 space-y-1">
-                    <div className="h-1 w-full bg-[#111613] rounded-full overflow-hidden">
+                    <div className="h-1 w-full bg-bg rounded-full overflow-hidden">
                       <div className={`h-full transition-all duration-300 ${strength.color} ${strength.width}`} />
                     </div>
                     <div className="flex justify-between items-center text-[10px] text-slate-400">
@@ -260,9 +260,9 @@ export default function RegisterPage() {
                     type={showPassword ? 'text' : 'password'}
                     {...register('confirmPassword')}
                     placeholder="Re-enter your password"
-                    className={`w-full bg-[#111613] border text-slate-100 text-xs rounded-lg pl-10 pr-3 py-2.5 outline-none transition-all placeholder:text-slate-500 ${watchConfirmPassword && watchConfirmPassword !== watchPassword
+                    className={`w-full bg-bg border text-slate-100 text-xs rounded-lg pl-10 pr-3 py-2.5 outline-none transition-all placeholder:text-slate-500 ${watchConfirmPassword && watchConfirmPassword !== watchPassword
                       ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500'
-                      : 'border-[#233128] focus:border-[#10b981] focus:ring-1 focus:ring-[#10b981]'
+                      : 'border-border focus:border-accent focus:ring-1 focus:ring-accent'
                       }`}
                   />
                 </div>
@@ -277,15 +277,15 @@ export default function RegisterPage() {
                   <input
                     type="checkbox"
                     {...register('acceptTerms')}
-                    className="w-4 h-4 mt-0.5 rounded bg-[#111613] border-[#233128] accent-[#10b981] cursor-pointer"
+                    className="w-4 h-4 mt-0.5 rounded bg-bg border-border accent-accent cursor-pointer"
                   />
                   <span>
                     I agree to the{' '}
-                    <a href="#terms" onClick={(e) => e.preventDefault()} className="text-[#10b981] hover:underline">
+                    <a href="#terms" onClick={(e) => e.preventDefault()} className="text-accent hover:underline">
                       Terms of Service
                     </a>{' '}
                     and{' '}
-                    <a href="#privacy" onClick={(e) => e.preventDefault()} className="text-[#10b981] hover:underline">
+                    <a href="#privacy" onClick={(e) => e.preventDefault()} className="text-accent hover:underline">
                       Privacy Policy
                     </a>
                   </span>
@@ -298,7 +298,7 @@ export default function RegisterPage() {
                 disabled={isLoading}
                 className={`w-full py-2.5 px-4 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-2 shadow-lg mt-2 ${isLoading
                   ? 'bg-emerald-700 text-white cursor-wait'
-                  : 'bg-[#10b981] hover:bg-[#059669] text-black active:scale-[0.99]'
+                  : 'bg-accent hover:bg-accent-hover text-black active:scale-[0.99]'
                   }`}
               >
                 {isLoading ? (
@@ -319,9 +319,9 @@ export default function RegisterPage() {
 
 
           {/* Footer Navigation Switch */}
-          <div className="mt-6 pt-5 border-t border-[#233128] text-center text-xs text-slate-400">
+          <div className="mt-6 pt-5 border-t border-border text-center text-xs text-slate-400">
             Already have an account?{' '}
-            <Link href="/login" className="text-[#10b981] font-semibold hover:underline">
+            <Link href="/login" className="text-accent font-semibold hover:underline">
               Sign in
             </Link>
           </div>
