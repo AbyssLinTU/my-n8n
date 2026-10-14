@@ -24,16 +24,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenCreateWorkflow,
 }) => {
   return (
-    <aside className="w-56 h-screen bg-[#111613] border-r border-[#233128] flex flex-col justify-between select-none font-sans text-xs shrink-0">
+    <aside className="w-56 h-screen bg-bg border-r border-border flex flex-col justify-between select-none font-sans text-xs shrink-0">
       {/* TOP BRAND & PRIMARY OVERVIEW LINK */}
       <div>
         {/* BRAND HEADER */}
-        <div className="h-14 px-4 border-b border-[#233128] flex items-center justify-between">
+        <div className="h-14 px-4 border-b border-border flex items-center justify-between">
           <div
             onClick={() => setActiveTab('overview')}
             className="flex items-center gap-2.5 cursor-pointer group"
           >
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#ff5c35] to-[#d8431f] text-white flex items-center justify-center font-bold text-xs shadow-md shadow-[#ff5c35]/20 group-hover:scale-105 transition-transform">
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-accent to-accent-hover text-white flex items-center justify-center font-bold text-xs shadow-md shadow-accent/20 group-hover:scale-105 transition-transform">
               n8n
             </div>
             <div className="flex flex-col">
@@ -47,7 +47,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             onClick={onOpenCreateWorkflow}
             title="Create Workflow"
-            className="p-1.5 rounded-lg bg-[#10b981]/10 hover:bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/30 transition-colors"
+            className="p-1.5 rounded-lg bg-accent/10 hover:bg-accent/20 text-accent border border-accent/30 transition-colors"
           >
             <PlusIcon className="w-4 h-4" />
           </button>
@@ -61,30 +61,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <button
             onClick={() => setActiveTab('overview')}
-            className="w-full px-3 py-2.5 rounded-lg font-medium flex items-center justify-between transition-all duration-150 bg-[#151d18] text-white border border-[#27382e] shadow-sm shadow-emerald-950/20 font-semibold"
+            className="w-full px-3 py-2.5 rounded-lg font-medium flex items-center justify-between transition-all duration-150 bg-surface-1 text-white border border-border-strong shadow-sm shadow-emerald-950/20 font-semibold"
           >
             <div className="flex items-center gap-3">
-              <HomeIcon className="w-4 h-4 text-[#10b981]" />
+              <HomeIcon className="w-4 h-4 text-accent" />
               <span className="text-xs">Overview</span>
             </div>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] shadow-xs shadow-[#10b981]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-accent shadow-xs shadow-accent" />
           </button>
         </div>
       </div>
 
       {/* SECONDARY UTILITY NAVIGATION */}
-      <div className="p-3 border-t border-[#233128] space-y-1">
-        <button className="w-full px-3 py-2.5 rounded-lg font-medium text-slate-400 hover:bg-[#151d18] hover:text-slate-200 flex items-center gap-3 transition-colors">
+      <div className="p-3 border-t border-border space-y-1">
+        <button className="w-full px-3 py-2.5 rounded-lg font-medium text-slate-400 hover:bg-surface-1 hover:text-slate-200 flex items-center gap-3 transition-colors">
           <TemplatesIcon className="w-4 h-4 text-slate-500" />
           <span>Templates</span>
         </button>
 
-        <button className="w-full px-3 py-2.5 rounded-lg font-medium text-slate-400 hover:bg-[#151d18] hover:text-slate-200 flex items-center gap-3 transition-colors">
+        <button className="w-full px-3 py-2.5 rounded-lg font-medium text-slate-400 hover:bg-surface-1 hover:text-slate-200 flex items-center gap-3 transition-colors">
           <InsightsIcon className="w-4 h-4 text-slate-500" />
           <span>Insights</span>
         </button>
 
-        <button className="w-full px-3 py-2.5 rounded-lg font-medium text-slate-400 hover:bg-[#151d18] hover:text-slate-200 flex items-center justify-between transition-colors">
+        <button className="w-full px-3 py-2.5 rounded-lg font-medium text-slate-400 hover:bg-surface-1 hover:text-slate-200 flex items-center justify-between transition-colors">
           <div className="flex items-center gap-3">
             <HelpIcon className="w-4 h-4 text-slate-500" />
             <span>Help & Docs</span>
@@ -92,7 +92,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className="text-slate-600 text-[10px]">›</span>
         </button>
 
-        <button className="w-full px-3 py-2.5 rounded-lg font-medium text-slate-400 hover:bg-[#151d18] hover:text-slate-200 flex items-center justify-between transition-colors">
+        <button className="w-full px-3 py-2.5 rounded-lg font-medium text-slate-400 hover:bg-surface-1 hover:text-slate-200 flex items-center justify-between transition-colors">
           <div className="flex items-center gap-3">
             <SettingsIcon className="w-4 h-4 text-slate-500" />
             <span>Settings</span>

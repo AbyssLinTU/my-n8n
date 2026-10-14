@@ -16,15 +16,15 @@ export const DataTablesTab: React.FC<DataTablesTabProps> = ({ searchQuery }) => 
           Internal storage tables to persist structured relational data between workflow runs.
         </div>
 
-        <button className="px-3.5 py-1.5 rounded-lg bg-[#10b981] hover:bg-[#059669] text-black text-xs font-semibold shadow-md shadow-[#10b981]/20 flex items-center gap-1.5 transition-all">
+        <button className="px-3.5 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-black text-xs font-semibold shadow-md shadow-accent/20 flex items-center gap-1.5 transition-all">
           <PlusIcon className="w-4 h-4 text-black" />
           <span>New Data Table</span>
         </button>
       </div>
 
       {/* EMPTY / LIST VIEW */}
-      <div className="bg-[#151d18] border border-[#233128] rounded-xl p-8 text-center space-y-3 shadow-lg">
-        <div className="w-10 h-10 rounded-full bg-[#1c2821] text-[#10b981] flex items-center justify-center mx-auto text-base font-bold border border-[#10b981]/20">
+      <div className="bg-surface-1 border border-border rounded-xl p-8 text-center space-y-3 shadow-lg">
+        <div className="w-10 h-10 rounded-full bg-surface-2 text-accent flex items-center justify-center mx-auto text-base font-bold border border-accent/20">
           📊
         </div>
         <h4 className="text-sm font-semibold text-slate-100">

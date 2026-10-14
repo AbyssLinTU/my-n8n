@@ -23,8 +23,8 @@ export const VariablesTab: React.FC<VariablesTabProps> = ({ searchQuery }) => {
       </div>
 
       {/* EMPTY / LIST VIEW */}
-      <div className="bg-[#151d18] border border-[#233128] rounded-xl p-8 text-center space-y-3 shadow-lg">
-        <div className="w-10 h-10 rounded-full bg-[#1c2821] text-purple-400 flex items-center justify-center mx-auto text-base font-bold border border-purple-500/20">
+      <div className="bg-surface-1 border border-border rounded-xl p-8 text-center space-y-3 shadow-lg">
+        <div className="w-10 h-10 rounded-full bg-surface-2 text-purple-400 flex items-center justify-center mx-auto text-base font-bold border border-purple-500/20">
           x=
         </div>
         <h4 className="text-sm font-semibold text-slate-100">

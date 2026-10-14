@@ -18,7 +18,7 @@ export const OverviewMetrics: React.FC<MetricsProps> = ({
   avgRunTime = '0s',
 }) => {
   return (
-    <div className="w-full bg-[#151d18] border border-[#233128] rounded-xl grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-[#233128] shadow-lg shadow-black/20">
+    <div className="w-full bg-surface-1 border border-border rounded-xl grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-border shadow-lg shadow-black/20">
       {/* 1. Prod executions */}
       <div className="p-4 flex flex-col justify-between">
         <span className="text-xs font-medium text-slate-400">
