@@ -32,17 +32,14 @@ export default function HomePage() {
     }
   }, [isAuthLoading, isAuthenticated, router]);
 
-  // Active Navigation Tab & Selected Workflow for Canvas
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [selectedWorkflowId, setSelectedWorkflowId] = useState<string | undefined>(undefined);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<string>('last_updated');
 
-  // Modals state
   const [isCreateWorkflowOpen, setIsCreateWorkflowOpen] = useState<boolean>(false);
   const [isCreateCredentialOpen, setIsCreateCredentialOpen] = useState<boolean>(false);
 
-  // TanStack Queries
   const { data: workflowsRes, isLoading: isWorkflowsLoading } = useWorkflowsQuery(userId);
   const { data: credentialsRes, isLoading: isCredentialsLoading } = useCredentialsQuery(userId);
   const { data: executionsRes, isLoading: isExecutionsLoading } = useExecutionsQuery(userId);
@@ -50,6 +47,16 @@ export default function HomePage() {
   const workflows = workflowsRes?.data || [];
   const credentials = credentialsRes?.data || [];
   const executions = executionsRes?.data || [];
+
+  const failedExecutionsCount = executions.filter((exec) => {
+    const s = exec.status?.toLowerCase();
+    return s === 'failed' || s === 'error';
+  }).length;
+
+  const failureRate =
+    executions.length > 0
+      ? `${Math.round((failedExecutionsCount / executions.length) * 100)}%`
+      : '0%';
 
   const handleOpenCanvas = (workflowId?: string) => {
     if (workflowId) {
@@ -98,19 +105,16 @@ export default function HomePage() {
   };
 
   return (
-    <div className="flex h-screen w-screen bg-[#0f1411] text-slate-100 font-sans overflow-hidden">
-      {/* LEFT SIDEBAR NAVIGATION */}
+    <div className="flex h-screen w-screen bg-bg text-slate-100 font-sans overflow-hidden">
       <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onOpenCreateWorkflow={() => handleOpenCanvas()}
       />
 
-      {/* MAIN CONTENT AREA */}
-      <div className="flex-1 flex flex-col h-full overflow-y-auto bg-[#0f1411]">
+      <div className="flex-1 flex flex-col h-full overflow-y-auto bg-bg">
         <div className="max-w-6xl w-full mx-auto p-6 md:p-8 space-y-6">
-          {/* TOP HEADER ROW */}
-          <div className="flex items-start justify-between gap-4 pb-2 border-b border-[#233128]">
+          <div className="flex items-start justify-between gap-4 pb-2 border-b border-border">
             <div>
               <h1 className="text-2xl font-bold text-slate-100 tracking-tight flex items-center gap-3">
                 <span>{getTabTitle()}</span>
@@ -120,7 +124,7 @@ export default function HomePage() {
                   </span>
                 )}
                 {activeTab === 'workflows' && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#ff5c35]/15 text-[#ff5c35] text-xs font-medium border border-[#ff5c35]/30">
+                  <span className="px-2.5 py-0.5 rounded-full bg-accent/15 text-accent text-xs font-medium border border-accent/30">
                     {workflows.length} active
                   </span>
                 )}
@@ -130,7 +134,6 @@ export default function HomePage() {
               </p>
             </div>
 
-            {/* ACTION BUTTONS */}
             <div className="flex items-center gap-2">
               {activeTab === 'credentials' ? (
                 <button
@@ -141,17 +144,17 @@ export default function HomePage() {
                   <span>Add Credential</span>
                 </button>
               ) : (
-                <div className="relative inline-flex rounded-lg shadow-md shadow-[#ff5c35]/20">
+                <div className="relative inline-flex rounded-lg shadow-md shadow-accent/20">
                   <button
                     onClick={() => handleOpenCanvas()}
-                    className="px-4 py-2 rounded-l-lg bg-[#ff5c35] hover:bg-[#e04b27] text-white text-xs font-semibold flex items-center gap-2 transition-colors"
+                    className="px-4 py-2 rounded-l-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold flex items-center gap-2 transition-colors"
                   >
                     <PlusIcon className="w-4 h-4 text-white" />
                     <span>Create workflow</span>
                   </button>
                   <button
                     onClick={() => handleOpenCanvas()}
-                    className="px-2 py-2 rounded-r-lg bg-[#e04b27] hover:bg-[#c83e1c] text-white transition-colors border-l border-white/20"
+                    className="px-2 py-2 rounded-r-lg bg-accent-hover hover:bg-accent-hover text-white transition-colors border-l border-white/20"
                   >
                     <span className="text-[10px]">▼</span>
                   </button>
@@ -160,31 +163,29 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* OVERVIEW METRICS STRIP (Shown in Overview tab) */}
           {activeTab === 'overview' && (
             <OverviewMetrics
               prodExecutions={executions.length || 0}
-              failedExecutions={0}
-              failureRate="0%"
+              failedExecutions={failedExecutionsCount}
+              failureRate={failureRate}
               timeSaved="--"
               avgRunTime="0s"
             />
           )}
 
-          {/* MAIN NAVIGATION TABS & SEARCH */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#233128] pb-3 text-xs font-medium">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-3 text-xs font-medium">
             <div className="flex items-center gap-6">
               <button
                 onClick={() => setActiveTab('overview')}
                 className={`pb-2 transition-colors relative ${
                   activeTab === 'overview'
-                    ? 'text-[#10b981] font-semibold'
+                    ? 'text-accent font-semibold'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 Overview
                 {activeTab === 'overview' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#10b981] rounded-full" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent rounded-full" />
                 )}
               </button>
 
@@ -192,13 +193,13 @@ export default function HomePage() {
                 onClick={() => setActiveTab('workflows')}
                 className={`pb-2 transition-colors relative ${
                   activeTab === 'workflows'
-                    ? 'text-[#ff5c35] font-semibold'
+                    ? 'text-accent font-semibold'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 Workflows
                 {activeTab === 'workflows' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#ff5c35] rounded-full" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent rounded-full" />
                 )}
               </button>
 
@@ -206,13 +207,13 @@ export default function HomePage() {
                 onClick={() => setActiveTab('credentials')}
                 className={`pb-2 transition-colors relative ${
                   activeTab === 'credentials'
-                    ? 'text-amber-400 font-semibold'
+                    ? 'text-accent font-semibold'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 Credentials
                 {activeTab === 'credentials' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-amber-400 rounded-full" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent rounded-full" />
                 )}
               </button>
 
@@ -220,13 +221,13 @@ export default function HomePage() {
                 onClick={() => setActiveTab('executions')}
                 className={`pb-2 transition-colors relative ${
                   activeTab === 'executions'
-                    ? 'text-blue-400 font-semibold'
+                    ? 'text-accent font-semibold'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 Executions
                 {activeTab === 'executions' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-400 rounded-full" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent rounded-full" />
                 )}
               </button>
 
@@ -234,13 +235,13 @@ export default function HomePage() {
                 onClick={() => setActiveTab('variables')}
                 className={`pb-2 transition-colors relative ${
                   activeTab === 'variables'
-                    ? 'text-purple-400 font-semibold'
+                    ? 'text-accent font-semibold'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 Variables
                 {activeTab === 'variables' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-purple-400 rounded-full" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent rounded-full" />
                 )}
               </button>
 
@@ -248,18 +249,17 @@ export default function HomePage() {
                 onClick={() => setActiveTab('datatables')}
                 className={`pb-2 transition-colors relative ${
                   activeTab === 'datatables'
-                    ? 'text-[#10b981] font-semibold'
+                    ? 'text-accent font-semibold'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 Data tables
                 {activeTab === 'datatables' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#10b981] rounded-full" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent rounded-full" />
                 )}
               </button>
             </div>
 
-            {/* SEARCH & SORT CONTROLS */}
             <div className="flex items-center gap-2">
               <div className="relative">
                 <SearchIcon className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -268,14 +268,14 @@ export default function HomePage() {
                   placeholder="Search title or ID..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8 pr-3 py-1.5 w-48 rounded-lg border border-[#233128] bg-[#151d18] text-xs text-slate-200 focus:outline-none focus:border-[#10b981] transition-colors"
+                  className="pl-8 pr-3 py-1.5 w-48 rounded-lg border border-border bg-surface-1 text-xs text-slate-200 focus:outline-none focus:border-accent transition-colors"
                 />
               </div>
 
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="px-2.5 py-1.5 rounded-lg border border-[#233128] bg-[#151d18] text-xs text-slate-300 focus:outline-none"
+                className="px-2.5 py-1.5 rounded-lg border border-border bg-surface-1 text-xs text-slate-300 focus:outline-none"
               >
                 <option value="last_updated">Last updated</option>
                 <option value="name">Name</option>
@@ -284,14 +284,13 @@ export default function HomePage() {
 
               <button
                 title="Filter options"
-                className="p-1.5 rounded-lg border border-[#233128] bg-[#151d18] text-slate-400 hover:text-slate-200 transition-colors"
+                className="p-1.5 rounded-lg border border-border bg-surface-1 text-slate-400 hover:text-slate-200 transition-colors"
               >
                 <FilterIcon className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* TAB CONTENT VIEW */}
           <main className="pt-2">
             {(activeTab === 'overview' || activeTab === 'workflows') && (
               <WorkflowsTab
@@ -327,14 +326,12 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* CREATE WORKFLOW MODAL */}
       <CreateWorkflowModal
         isOpen={isCreateWorkflowOpen}
         onClose={() => setIsCreateWorkflowOpen(false)}
         onSuccessCreated={(id) => router.push(`/workflows/${id}`)}
       />
 
-      {/* CREATE CREDENTIAL MODAL */}
       <CreateCredentialModal
         isOpen={isCreateCredentialOpen}
         onClose={() => setIsCreateCredentialOpen(false)}

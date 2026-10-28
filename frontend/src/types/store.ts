@@ -7,6 +7,17 @@ export interface ExecutionCompleteData {
   usedByTime: string;
 }
 
+export interface NodeExecutionRecord {
+  nodeId: string;
+  label: string;
+  category: string;
+  status: number | string;
+  output: any;
+  inputContext?: any;
+  executedAt: string;
+  durationMs?: number;
+}
+
 export interface WorkflowState {
   nodes: Node[];
   edges: Edge[];
@@ -16,8 +27,8 @@ export interface WorkflowState {
   saveStatus: string;
   workflowId: string | null;
   workflowTitle: string;
+  nodeExecutionState: Record<string, NodeExecutionRecord>;
 
-  // Actions
   setNodes: (nodes: Node[] | ((nds: Node[]) => Node[])) => void;
   setEdges: (edges: Edge[] | ((eds: Edge[]) => Edge[])) => void;
   onNodesChange: (changes: NodeChange[]) => void;
@@ -32,6 +43,8 @@ export interface WorkflowState {
   setSaveStatus: (status: string) => void;
   setWorkflowData: (nodes: Node[], edges: Edge[], title?: string) => void;
   setWorkflowId: (id: string | null) => void;
+  setNodeExecutionResult: (record: NodeExecutionRecord) => void;
+  clearNodeExecutionState: () => void;
 
   executeWorkflow: (
     onExecutionComplete?: (executionData: ExecutionCompleteData) => void,
