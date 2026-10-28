@@ -1,8 +1,8 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import Canvas from '../canvas/Canvas';
+import { createQueryWrapper } from './test-utils';
 
-// Mock @xyflow/react components for Jest DOM environment
 jest.mock('@xyflow/react', () => ({
   ReactFlow: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="react-flow-canvas">{children}</div>
@@ -29,9 +29,9 @@ jest.mock('@xyflow/react', () => ({
 
 describe('Canvas', () => {
   it('renders the header bar with title and auth links', () => {
-    render(<Canvas />);
+    render(<Canvas />, { wrapper: createQueryWrapper() });
 
-    expect(screen.getByText('My Workflow')).toBeInTheDocument();
+    expect(screen.getByText('Workflow Canvas Editor')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /add node/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /test workflow/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /sign in/i })).toBeInTheDocument();
@@ -39,7 +39,7 @@ describe('Canvas', () => {
   });
 
   it('opens node preset drawer when Add node button is clicked', () => {
-    render(<Canvas />);
+    render(<Canvas />, { wrapper: createQueryWrapper() });
 
     const addNodeBtn = screen.getByRole('button', { name: /add node/i });
     fireEvent.click(addNodeBtn);
@@ -51,11 +51,11 @@ describe('Canvas', () => {
   });
 
   it('toggles workflow execution status when Test workflow is clicked', () => {
-    render(<Canvas />);
+    render(<Canvas />, { wrapper: createQueryWrapper() });
 
     const testBtn = screen.getByRole('button', { name: /test workflow/i });
     fireEvent.click(testBtn);
 
-    expect(screen.getByText('Test workflow...')).toBeInTheDocument();
+    expect(screen.getByText('Running...')).toBeInTheDocument();
   });
 });

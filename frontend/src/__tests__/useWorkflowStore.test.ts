@@ -3,7 +3,6 @@ import { nodePresets } from '../canvas/initialData';
 
 describe('useWorkflowStore', () => {
   beforeEach(() => {
-    // Reset state before each test
     const store = useWorkflowStore.getState();
     store.setWorkflowData([], [], 'Untitled Workflow');
     store.setSelectedNode(null);
@@ -93,5 +92,83 @@ describe('useWorkflowStore', () => {
     const executedCodeNode = updatedNodes.find((n) => n.id === 'node-code');
     expect(executedCodeNode?.data.lastStatus).toBe(200);
     expect(executedCodeNode?.data.lastResult).toEqual({ result: 11 });
+  });
+
+  it('marks execution status as FAILED when a node encounters error >= 400', async () => {
+    const errorNode = {
+      id: 'node-error',
+      type: 'default',
+      position: { x: 0, y: 0 },
+      data: {
+        label: 'HTTP Error Node',
+        nodeType: 'http',
+        url: 'https://invalid-nonexistent-domain.test/fail',
+      },
+    };
+    useWorkflowStore.getState().setWorkflowData([errorNode], [], 'Failing Flow');
+
+    const onComplete = jest.fn();
+    await useWorkflowStore.getState().executeWorkflow(onComplete, 'user-123');
+
+    expect(onComplete).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'FAILED',
+      })
+    );
+  });
+
+  it('traverses only matching router branch when sourceHandle is specified', async () => {
+    const routerNode = {
+      id: 'node-router',
+      type: 'default',
+      position: { x: 0, y: 0 },
+      data: {
+        label: 'Router Node',
+        nodeType: 'router',
+        url: 'val',
+        method: 'equals',
+        apiKey: '10',
+      },
+    };
+    const trueNode = {
+      id: 'node-true',
+      type: 'codeNode',
+      position: { x: 100, y: -50 },
+      data: { label: 'True Branch', code: 'return { branch: "true" };' },
+    };
+    const falseNode = {
+      id: 'node-false',
+      type: 'codeNode',
+      position: { x: 100, y: 50 },
+      data: { label: 'False Branch', code: 'return { branch: "false" };' },
+    };
+    const trueEdge = {
+      id: 'e-true',
+      source: 'node-router',
+      target: 'node-true',
+      sourceHandle: 'true',
+    };
+    const falseEdge = {
+      id: 'e-false',
+      source: 'node-router',
+      target: 'node-false',
+      sourceHandle: 'false',
+    };
+
+    useWorkflowStore.getState().setWorkflowData(
+      [routerNode, trueNode, falseNode],
+      [trueEdge, falseEdge],
+      'Router Flow'
+    );
+
+    const onComplete = jest.fn();
+    await useWorkflowStore.getState().executeWorkflow(onComplete, 'user-123');
+
+    const updatedNodes = useWorkflowStore.getState().nodes;
+    const executedTrueNode = updatedNodes.find((n) => n.id === 'node-true');
+    const executedFalseNode = updatedNodes.find((n) => n.id === 'node-false');
+
+    expect(executedFalseNode?.data.lastStatus).toBe(200);
+    expect(executedTrueNode?.data.lastStatus).toBeUndefined();
   });
 });
