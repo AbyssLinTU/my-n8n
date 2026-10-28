@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "concurrently -n \"FE,BE\" -c \"cyan.bold,green.bold\" \"npm --prefix frontend run dev\" \"npm --prefix backend run dev\"",
+    "dev": "concurrently -n \"FE,BE\" -c \"cyan.bold,green.bold\" \"npm --prefix frontend run dev\" \"dotnet watch --project backend run\"",
     "dev:frontend": "npm --prefix frontend run dev",
-    "dev:backend": "npm --prefix backend run dev",
-    "install:all": "npm install && npm --prefix frontend install && npm --prefix backend install",
-    "build": "npm --prefix frontend run build && npm --prefix backend run build",
-    "lint": "npm --prefix frontend run lint && npm --prefix backend run lint",
+    "dev:backend": "dotnet watch --project backend run",
+    "install:all": "npm install && npm --prefix frontend install && dotnet restore backend",
+    "build": "npm --prefix frontend run build && dotnet build backend",
+    "lint": "npm --prefix frontend run lint",
     "prepare": "husky"
   },
   "devDependencies": {
