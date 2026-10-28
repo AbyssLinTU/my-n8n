@@ -23,26 +23,28 @@ jobs:
           node-version: 20
           cache: 'npm'
 
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
       - name: Install Root Dependencies
         run: npm ci
 
       - name: Install Frontend Dependencies
         run: cd frontend && npm ci
 
-      - name: Install Backend Dependencies
-        run: cd backend && npm ci
+      - name: Restore Backend Dependencies
+        run: dotnet restore backend
 
       - name: Run Frontend Type Check
         run: cd frontend && npx tsc --noEmit
 
-      - name: Run Backend Type Check
-        run: cd backend && npx tsc --noEmit
-
       - name: Run Frontend Tests
         run: cd frontend && npm run test -- --watchAll=false
 
-      - name: Run Backend Tests
-        run: cd backend && npm run test -- --watchAll=false
+      - name: Build Backend
+        run: dotnet build backend --no-restore --configuration Release
 
-      - name: Run Build
-        run: npm run build
+      - name: Build Frontend
+        run: npm --prefix frontend run build
