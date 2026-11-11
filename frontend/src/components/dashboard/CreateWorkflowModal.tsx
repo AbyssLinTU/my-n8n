@@ -56,10 +56,10 @@ export const CreateWorkflowModal: React.FC<CreateWorkflowModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md bg-[#151d18] border border-[#27382e] rounded-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        <div className="px-6 py-4 border-b border-[#233128] flex items-center justify-between">
+      <div className="w-full max-w-md bg-surface-1 border border-border-strong rounded-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded bg-[#ff5c35]/20 text-[#ff5c35] flex items-center justify-center font-bold text-sm">
+            <div className="w-7 h-7 rounded bg-accent/20 text-accent flex items-center justify-center font-bold text-sm">
               <PlusIcon className="w-4 h-4" />
             </div>
             <h3 className="text-base font-semibold text-slate-100">Create New Workflow</h3>
@@ -85,26 +85,26 @@ export const CreateWorkflowModal: React.FC<CreateWorkflowModalProps> = ({
             </label>
             <input
               type="text"
-              placeholder="e.g. Google OAuth Sync Workflow"
+              placeholder="Untitled workflow"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg bg-[#111613] border border-[#27382e] focus:border-[#ff5c35] focus:ring-1 focus:ring-[#ff5c35] text-sm text-slate-100 placeholder-slate-500 outline-none transition-all"
+              className="w-full px-3.5 py-2.5 rounded-md bg-surface-1 border border-border-strong focus:border-accent focus:ring-1 focus:ring-accent text-sm text-fg placeholder:text-subtle outline-none transition-all"
               autoFocus
             />
           </div>
 
-          <div className="pt-3 border-t border-[#233128] flex items-center justify-end gap-2.5">
+          <div className="pt-3 border-t border-border flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg bg-[#1c2821] hover:bg-[#24332a] text-xs font-medium text-slate-300 border border-[#27382e] transition-colors"
+              className="px-4 py-2 rounded-lg bg-surface-2 hover:bg-surface-3 text-xs font-medium text-slate-300 border border-border-strong transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={createWorkflowMutation.isPending}
-              className="px-4 py-2 rounded-lg bg-[#ff5c35] hover:bg-[#e04b27] text-xs font-semibold text-white transition-all shadow-md shadow-[#ff5c35]/20 disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-xs font-semibold text-white transition-all shadow-md shadow-accent/20 disabled:opacity-50"
             >
               {createWorkflowMutation.isPending ? 'Creating...' : 'Create Workflow'}
             </button>

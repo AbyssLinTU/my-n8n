@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Workflow } from '../../types/api';
-import { TrashIcon, DotsVerticalIcon } from '../icons';
+import { TrashIcon, CopyIcon, PlayIcon } from '../icons';
+import { ActionMenu, ConfirmDialog } from '../ui';
 import { useDeleteWorkflowMutation } from '../../hooks/useWorkflows';
 
 interface WorkflowsTabProps {
@@ -21,6 +22,7 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
   onOpenCanvas,
 }) => {
   const deleteWorkflowMutation = useDeleteWorkflowMutation();
+  const [pendingDelete, setPendingDelete] = useState<Workflow | null>(null);
 
   const filteredWorkflows = workflows.filter((wf) => {
     return (
@@ -29,10 +31,21 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
     );
   });
 
-  const handleDelete = (id: string, e: React.MouseEvent) => {
+  const requestDelete = (wf: Workflow, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (confirm('Are you sure you want to delete this workflow?')) {
-      deleteWorkflowMutation.mutate(id);
+    setPendingDelete(wf);
+  };
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    deleteWorkflowMutation.mutate(pendingDelete.id, {
+      onSettled: () => setPendingDelete(null),
+    });
+  };
+
+  const copyId = (id: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(id).catch(() => undefined);
     }
   };
 
@@ -44,10 +57,10 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
           {[1, 2].map((i) => (
             <div
               key={i}
-              className="bg-[#151d18] border border-[#233128] rounded-xl px-4 py-4 h-16 animate-pulse flex items-center justify-between"
+              className="bg-surface-1 border border-border rounded-xl px-4 py-4 h-16 animate-pulse flex items-center justify-between"
             >
-              <div className="h-4 bg-[#233128] rounded w-1/3" />
-              <div className="h-4 bg-[#233128] rounded w-20" />
+              <div className="h-4 bg-border rounded w-1/3" />
+              <div className="h-4 bg-border rounded w-20" />
             </div>
           ))}
         </div>
@@ -55,8 +68,8 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
 
       {/* EMPTY STATE */}
       {!isLoading && filteredWorkflows.length === 0 && (
-        <div className="p-10 rounded-xl bg-[#151d18] border border-dashed border-[#27382e] text-center max-w-lg mx-auto my-6 space-y-4 shadow-xl">
-          <div className="w-12 h-12 rounded-full bg-[#ff5c35]/15 text-[#ff5c35] flex items-center justify-center mx-auto border border-[#ff5c35]/30 text-xl">
+        <div className="p-10 rounded-xl bg-surface-1 border border-dashed border-border-strong text-center max-w-lg mx-auto my-6 space-y-4 shadow-xl">
+          <div className="w-12 h-12 rounded-full bg-accent/15 text-accent flex items-center justify-center mx-auto border border-accent/30 text-xl">
             ⚡
           </div>
           <div>
@@ -67,7 +80,7 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
           </div>
           <button
             onClick={onOpenCreateWorkflow}
-            className="px-4 py-2 rounded-lg bg-[#ff5c35] hover:bg-[#e04b27] text-xs font-semibold text-white transition-all shadow-md shadow-[#ff5c35]/20 inline-flex items-center gap-1.5"
+            className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-xs font-semibold text-white transition-all shadow-md shadow-accent/20 inline-flex items-center gap-1.5"
           >
             <span>+ Create First Workflow</span>
           </button>
@@ -89,15 +102,15 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
             <div
               key={wf.id}
               onClick={() => onOpenCanvas(wf.id)}
-              className="bg-[#151d18] border border-[#233128] hover:border-[#27382e] rounded-xl px-4 py-3 flex items-center justify-between shadow-md hover:shadow-lg transition-all cursor-pointer group"
+              className="bg-surface-1 border border-border hover:border-border-strong rounded-xl px-4 py-3 flex items-center justify-between shadow-md hover:shadow-lg transition-all cursor-pointer group"
             >
               {/* LEFT: TITLE, ID & DATES */}
               <div>
                 <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-semibold text-slate-100 group-hover:text-[#ff5c35] transition-colors">
+                  <h4 className="text-sm font-semibold text-slate-100 group-hover:text-accent transition-colors">
                     {wf.title}
                   </h4>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#111613] text-slate-400 border border-[#233128]">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-bg text-slate-400 border border-border">
                     ID: {wf.id.length > 12 ? `${wf.id.substring(0, 10)}...` : wf.id}
                   </span>
                 </div>
@@ -108,28 +121,43 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
 
               {/* RIGHT: BADGES & MENU */}
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-lg bg-[#1c2821] text-slate-300 text-xs font-medium border border-[#27382e] flex items-center gap-1.5">
+                <span className="px-2.5 py-1 rounded-lg bg-surface-2 text-slate-300 text-xs font-medium border border-border-strong flex items-center gap-1.5">
                   <span className="text-slate-400">🔗</span>
                   <span>{nodeCount} nodes</span>
                 </span>
 
                 <div className="flex items-center gap-1 pl-2">
                   <button
-                    onClick={(e) => handleDelete(wf.id, e)}
+                    type="button"
+                    onClick={(e) => requestDelete(wf, e)}
                     title="Delete workflow"
-                    className="p-1.5 rounded-lg hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition-colors"
+                    aria-label="Delete workflow"
+                    className="p-1.5 rounded-md text-muted hover:bg-danger/10 hover:text-danger transition-colors"
                   >
-                    <TrashIcon className="w-4 h-4 text-rose-400" />
+                    <TrashIcon className="w-4 h-4" />
                   </button>
 
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                    }}
-                    className="p-1.5 rounded-lg hover:bg-[#1c2821] text-slate-400 transition-colors"
-                  >
-                    <DotsVerticalIcon className="w-4 h-4" />
-                  </button>
+                  <ActionMenu
+                    label="Workflow actions"
+                    items={[
+                      {
+                        label: 'Open in editor',
+                        icon: <PlayIcon className="w-3.5 h-3.5" />,
+                        onSelect: () => onOpenCanvas(wf.id),
+                      },
+                      {
+                        label: 'Copy ID',
+                        icon: <CopyIcon className="w-3.5 h-3.5" />,
+                        onSelect: () => copyId(wf.id),
+                      },
+                      {
+                        label: 'Delete',
+                        tone: 'danger',
+                        icon: <TrashIcon className="w-3.5 h-3.5" />,
+                        onSelect: () => setPendingDelete(wf),
+                      },
+                    ]}
+                  />
                 </div>
               </div>
             </div>
@@ -138,6 +166,21 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
         </div>
       )}
 
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        tone="danger"
+        title="Delete workflow?"
+        description={
+          pendingDelete
+            ? `"${pendingDelete.title}" and its execution history will be removed. This cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete workflow"
+        isPending={deleteWorkflowMutation.isPending}
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
+
       {/* FOOTER PAGINATION */}
       {!isLoading && filteredWorkflows.length > 0 && (
         <div className="flex items-center justify-between text-xs text-slate-400 pt-4">
@@ -145,18 +188,18 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
 
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-1">
-              <button className="w-6 h-6 rounded-md border border-[#233128] text-slate-400 flex items-center justify-center hover:bg-[#1c2821] transition-colors">
+              <button className="w-6 h-6 rounded-md border border-border text-slate-400 flex items-center justify-center hover:bg-surface-2 transition-colors">
                 ‹
               </button>
-              <span className="w-6 h-6 rounded-md bg-[#ff5c35]/15 text-[#ff5c35] font-semibold flex items-center justify-center border border-[#ff5c35]/30">
+              <span className="w-6 h-6 rounded-md bg-accent/15 text-accent font-semibold flex items-center justify-center border border-accent/30">
                 1
               </span>
-              <button className="w-6 h-6 rounded-md border border-[#233128] text-slate-400 flex items-center justify-center hover:bg-[#1c2821] transition-colors">
+              <button className="w-6 h-6 rounded-md border border-border text-slate-400 flex items-center justify-center hover:bg-surface-2 transition-colors">
                 ›
               </button>
             </div>
 
-            <div className="flex items-center gap-1 border border-[#233128] rounded-md px-2 py-1 bg-[#151d18]">
+            <div className="flex items-center gap-1 border border-border rounded-md px-2 py-1 bg-surface-1">
               <span>50/page</span>
               <span className="text-[10px]">∨</span>
             </div>

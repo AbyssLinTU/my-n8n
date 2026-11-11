@@ -14,6 +14,7 @@ import {
   WebhookIcon,
 } from '../icons';
 import { useDeleteCredentialMutation } from '../../hooks/useCredentials';
+import { ConfirmDialog } from '../ui';
 
 interface CredentialsTabProps {
   credentials: Credential[];
@@ -52,10 +53,10 @@ export const CredentialsTab: React.FC<CredentialsTabProps> = ({
     );
   });
 
+  const [pendingId, setPendingId] = React.useState<string | null>(null);
+
   const handleDelete = (id: string) => {
-    if (confirm('Are you sure you want to delete this credential?')) {
-      deleteCredentialMutation.mutate(id);
-    }
+    setPendingId(id);
   };
 
   return (
@@ -66,10 +67,10 @@ export const CredentialsTab: React.FC<CredentialsTabProps> = ({
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-36 rounded-xl bg-[#151d18] border border-[#233128] p-5 animate-pulse flex flex-col justify-between"
+              className="h-36 rounded-xl bg-surface-1 border border-border p-5 animate-pulse flex flex-col justify-between"
             >
-              <div className="h-4 bg-[#233128] rounded w-3/4" />
-              <div className="h-3 bg-[#233128] rounded w-1/2" />
+              <div className="h-4 bg-border rounded w-3/4" />
+              <div className="h-3 bg-border rounded w-1/2" />
             </div>
           ))}
         </div>
@@ -77,7 +78,7 @@ export const CredentialsTab: React.FC<CredentialsTabProps> = ({
 
       {/* EMPTY STATE */}
       {!isLoading && filteredCredentials.length === 0 && (
-        <div className="p-10 rounded-xl bg-[#151d18] border border-dashed border-[#27382e] text-center max-w-lg mx-auto my-6 space-y-4 shadow-xl">
+        <div className="p-10 rounded-xl bg-surface-1 border border-dashed border-border-strong text-center max-w-lg mx-auto my-6 space-y-4 shadow-xl">
           <div className="w-12 h-12 rounded-full bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/30">
             <KeyIcon className="w-6 h-6 text-amber-400" />
           </div>
@@ -107,12 +108,12 @@ export const CredentialsTab: React.FC<CredentialsTabProps> = ({
             return (
               <div
                 key={cred.id}
-                className="group relative rounded-xl bg-[#151d18] border border-[#233128] hover:border-amber-500/40 p-5 transition-all duration-200 hover:shadow-xl hover:shadow-amber-500/5 flex flex-col justify-between"
+                className="group relative rounded-xl bg-surface-1 border border-border hover:border-amber-500/40 p-5 transition-all duration-200 hover:shadow-xl hover:shadow-amber-500/5 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-[#111613] border border-[#27382e] flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-xl bg-bg border border-border-strong flex items-center justify-center">
                         {renderTypeIcon(credType)}
                       </div>
                       <div>
@@ -128,7 +129,7 @@ export const CredentialsTab: React.FC<CredentialsTabProps> = ({
                     <button
                       onClick={() => handleDelete(cred.id)}
                       title="Delete credential"
-                      className="opacity-0 group-hover:opacity-100 p-1.5 rounded bg-[#1c2821] hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition-all"
+                      className="opacity-0 group-hover:opacity-100 p-1.5 rounded bg-surface-2 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition-all"
                     >
                       <TrashIcon className="w-4 h-4 text-rose-400" />
                     </button>
@@ -142,7 +143,7 @@ export const CredentialsTab: React.FC<CredentialsTabProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-[#233128] flex items-center justify-between text-xs text-slate-400">
+                <div className="pt-3 border-t border-border flex items-center justify-between text-xs text-slate-400">
                   <span className="text-[10px]">
                     Added {new Date(cred.createdAt).toLocaleDateString()}
                   </span>
@@ -155,6 +156,19 @@ export const CredentialsTab: React.FC<CredentialsTabProps> = ({
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingId !== null}
+        tone="danger"
+        title="Delete credential?"
+        description="The credential will be removed from your account. Workflows that use it will stop working."
+        confirmLabel="Delete"
+        isPending={deleteCredentialMutation.isPending}
+        onConfirm={() => {
+          if (pendingId) deleteCredentialMutation.mutate(pendingId, { onSettled: () => setPendingId(null) });
+        }}
+        onCancel={() => setPendingId(null)}
+      />
     </div>
   );
 };
