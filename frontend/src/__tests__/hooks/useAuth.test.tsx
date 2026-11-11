@@ -21,6 +21,7 @@ describe('useAuth hooks', () => {
 
   describe('useCurrentUserQuery', () => {
     it('fetches current user successfully', async () => {
+      localStorage.setItem('accessToken', 'test-token');
       const mockUser = {
         data: {
           id: 'user-1',

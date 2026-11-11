@@ -1,10 +1,15 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import LoginPage from '../app/login/page';
+import { createQueryWrapper } from './test-utils';
+import * as authApi from '../api/auth.api';
+
+jest.mock('../api/auth.api');
+const mockAuthApi = authApi as jest.Mocked<typeof authApi>;
 
 describe('LoginPage', () => {
   it('renders login form with all inputs and buttons', () => {
-    render(<LoginPage />);
+    render(<LoginPage />, { wrapper: createQueryWrapper() });
 
     expect(screen.getByText('Welcome Back')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('user@example.com')).toBeInTheDocument();
@@ -15,7 +20,7 @@ describe('LoginPage', () => {
   });
 
   it('toggles password visibility when clicking eye button', () => {
-    render(<LoginPage />);
+    render(<LoginPage />, { wrapper: createQueryWrapper() });
     const passwordInput = screen.getByPlaceholderText('••••••••••••') as HTMLInputElement;
 
     expect(passwordInput.type).toBe('password');
@@ -31,7 +36,7 @@ describe('LoginPage', () => {
   });
 
   it('displays error when submitting with invalid email', async () => {
-    render(<LoginPage />);
+    render(<LoginPage />, { wrapper: createQueryWrapper() });
     
     const emailInput = screen.getByPlaceholderText('user@example.com');
     const passwordInput = screen.getByPlaceholderText('••••••••••••');
@@ -45,25 +50,23 @@ describe('LoginPage', () => {
   });
 
   it('handles successful authentication state', async () => {
-    render(<LoginPage />);
-
-    const emailInput = screen.getByPlaceholderText('user@example.com');
-    const passwordInput = screen.getByPlaceholderText('••••••••••••');
-    const submitButton = screen.getByRole('button', { name: /sign in/i });
-
-    fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
-    fireEvent.change(passwordInput, { target: { value: 'secret123' } });
-    fireEvent.click(submitButton);
-
-    expect(screen.getByText('Authenticating...')).toBeInTheDocument();
-
-    await waitFor(
-      () => {
-        expect(screen.getByText('Authenticated!')).toBeInTheDocument();
-      },
-      { timeout: 2000 }
+    let resolveLogin: (value: unknown) => void = () => undefined;
+    mockAuthApi.loginApi.mockImplementation(
+      () => new Promise((resolve) => { resolveLogin = resolve; }) as never
     );
 
+    render(<LoginPage />, { wrapper: createQueryWrapper() });
+
+    fireEvent.change(screen.getByPlaceholderText('user@example.com'), { target: { value: 'test@example.com' } });
+    fireEvent.change(screen.getByPlaceholderText('••••••••••••'), { target: { value: 'secret123' } });
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+
+    expect(await screen.findByText('Authenticating...')).toBeInTheDocument();
+
+    resolveLogin({ data: { accessToken: 'token', refreshToken: 'refresh' } });
+
+    expect(await screen.findByText('Authenticated!')).toBeInTheDocument();
     expect(screen.getByText('Go to Workflow Canvas')).toBeInTheDocument();
+    expect(mockAuthApi.loginApi).toHaveBeenCalledWith({ email: 'test@example.com', password: 'secret123' });
   });
 });

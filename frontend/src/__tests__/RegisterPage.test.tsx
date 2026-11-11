@@ -1,10 +1,15 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import RegisterPage from '../app/register/page';
+import { createQueryWrapper } from './test-utils';
+import * as authApi from '../api/auth.api';
+
+jest.mock('../api/auth.api');
+const mockAuthApi = authApi as jest.Mocked<typeof authApi>;
 
 describe('RegisterPage', () => {
   it('renders registration form elements correctly', () => {
-    render(<RegisterPage />);
+    render(<RegisterPage />, { wrapper: createQueryWrapper() });
 
     expect(screen.getByText('Create an Account')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Alex Mercer')).toBeInTheDocument();
@@ -16,7 +21,7 @@ describe('RegisterPage', () => {
   });
 
   it('shows password strength indicator as password is typed', () => {
-    render(<RegisterPage />);
+    render(<RegisterPage />, { wrapper: createQueryWrapper() });
     const passwordInput = screen.getByPlaceholderText('At least 6 characters');
 
     fireEvent.change(passwordInput, { target: { value: '123' } });
@@ -30,7 +35,7 @@ describe('RegisterPage', () => {
   });
 
   it('shows error if passwords do not match', async () => {
-    render(<RegisterPage />);
+    render(<RegisterPage />, { wrapper: createQueryWrapper() });
 
     const nameInput = screen.getByPlaceholderText('Alex Mercer');
     const emailInput = screen.getByPlaceholderText('alex@example.com');
@@ -50,7 +55,7 @@ describe('RegisterPage', () => {
   });
 
   it('shows error if terms of service are not accepted', async () => {
-    render(<RegisterPage />);
+    render(<RegisterPage />, { wrapper: createQueryWrapper() });
 
     const nameInput = screen.getByPlaceholderText('Alex Mercer');
     const emailInput = screen.getByPlaceholderText('alex@example.com');
@@ -70,31 +75,30 @@ describe('RegisterPage', () => {
   });
 
   it('handles successful registration process', async () => {
-    render(<RegisterPage />);
-
-    const nameInput = screen.getByPlaceholderText('Alex Mercer');
-    const emailInput = screen.getByPlaceholderText('alex@example.com');
-    const passwordInput = screen.getByPlaceholderText('At least 6 characters');
-    const confirmInput = screen.getByPlaceholderText('Re-enter your password');
-    const termsCheckbox = screen.getByRole('checkbox');
-    const submitButton = screen.getByRole('button', { name: /create account/i });
-
-    fireEvent.change(nameInput, { target: { value: 'Jane Doe' } });
-    fireEvent.change(emailInput, { target: { value: 'jane@example.com' } });
-    fireEvent.change(passwordInput, { target: { value: 'password123' } });
-    fireEvent.change(confirmInput, { target: { value: 'password123' } });
-    fireEvent.click(termsCheckbox);
-    fireEvent.click(submitButton);
-
-    expect(screen.getByText('Creating Account...')).toBeInTheDocument();
-
-    await waitFor(
-      () => {
-        expect(screen.getByText('Registration Successful!')).toBeInTheDocument();
-      },
-      { timeout: 2000 }
+    let resolveRegister: (value: unknown) => void = () => undefined;
+    mockAuthApi.registerApi.mockImplementation(
+      () => new Promise((resolve) => { resolveRegister = resolve; }) as never
     );
 
+    render(<RegisterPage />, { wrapper: createQueryWrapper() });
+
+    fireEvent.change(screen.getByPlaceholderText('Alex Mercer'), { target: { value: 'Jane Doe' } });
+    fireEvent.change(screen.getByPlaceholderText('alex@example.com'), { target: { value: 'jane@example.com' } });
+    fireEvent.change(screen.getByPlaceholderText('At least 6 characters'), { target: { value: 'password123' } });
+    fireEvent.change(screen.getByPlaceholderText('Re-enter your password'), { target: { value: 'password123' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
+
+    expect(await screen.findByText('Creating Account...')).toBeInTheDocument();
+
+    resolveRegister({ data: { accessToken: 'token', refreshToken: 'refresh' } });
+
+    expect(await screen.findByText('Registration Successful!')).toBeInTheDocument();
     expect(screen.getByText('Proceed to Sign In')).toBeInTheDocument();
+    expect(mockAuthApi.registerApi).toHaveBeenCalledWith({
+      name: 'Jane Doe',
+      email: 'jane@example.com',
+      password: 'password123',
+    });
   });
 });
