@@ -42,48 +42,101 @@ function GoogleCallbackHandler() {
 
   if (googleCallbackMutation.isSuccess) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white p-4">
-        <div className="text-center p-8 bg-slate-900 rounded-xl border border-emerald-800/50 shadow-2xl max-w-md w-full">
-          <div className="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto mb-4 text-xl flex items-center justify-center">
-            ✓
-          </div>
-          <h2 className="text-xl font-semibold mb-2 text-emerald-200">Logged in successfully!</h2>
-          <p className="text-slate-400 text-sm">Redirecting to application home...</p>
-        </div>
-      </div>
+      <StatusScreen
+        tone="success"
+        icon="✓"
+        title="Logged in successfully"
+        description="Redirecting to application home..."
+      />
     );
   }
 
   if (googleCallbackMutation.isError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white p-4">
-        <div className="text-center p-8 bg-slate-900 rounded-xl border border-red-900/50 shadow-2xl max-w-md w-full">
-          <div className="w-12 h-12 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center mx-auto mb-4 text-xl flex items-center justify-center">
-            ✕
-          </div>
-          <h2 className="text-xl font-semibold mb-2 text-red-200">Authentication Failed</h2>
-          <p className="text-slate-400 text-sm mb-6">
-            Failed to complete Google authentication. Please try signing in again.
-          </p>
+      <StatusScreen
+        tone="danger"
+        icon="✕"
+        title="Authentication failed"
+        description="Failed to complete Google authentication. Please try signing in again."
+        action={
           <button
             onClick={() => {
               window.location.href = '/login';
             }}
-            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-lg text-sm transition-colors shadow-md"
+            className="w-full py-2.5 px-4 rounded-md bg-accent hover:bg-accent-hover text-white font-semibold text-xs shadow-lg transition-colors"
           >
-            Back to Login
+            Back to login
           </button>
-        </div>
-      </div>
+        }
+      />
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white p-4">
-      <div className="text-center p-8 bg-slate-900 rounded-xl border border-slate-800 shadow-2xl max-w-md w-full">
-        <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-        <h2 className="text-xl font-semibold mb-2 text-slate-100">Authenticating with Google</h2>
-        <p className="text-slate-400 text-sm">Please wait while we log you in and set up your session...</p>
+    <StatusScreen
+      tone="loading"
+      title="Authenticating with Google"
+      description="Please wait while we log you in and set up your session..."
+    />
+  );
+}
+
+type StatusTone = 'loading' | 'success' | 'danger';
+
+const toneClasses: Record<StatusTone, { ring: string; badge: string; title: string }> = {
+  loading: {
+    ring: 'border-accent border-t-transparent animate-spin',
+    badge: '',
+    title: 'text-fg',
+  },
+  success: {
+    ring: '',
+    badge: 'bg-success/10 text-success',
+    title: 'text-success',
+  },
+  danger: {
+    ring: '',
+    badge: 'bg-danger/10 text-danger',
+    title: 'text-danger',
+  },
+};
+
+function StatusScreen({
+  tone,
+  icon,
+  title,
+  description,
+  action,
+}: {
+  tone: StatusTone;
+  icon?: string;
+  title: string;
+  description: string;
+  action?: React.ReactNode;
+}) {
+  const classes = toneClasses[tone];
+  return (
+    <div className="relative min-h-screen w-full bg-bg text-fg flex flex-col items-center justify-center p-4 font-sans overflow-hidden">
+      <div
+        className="absolute inset-0 opacity-20 pointer-events-none"
+        style={{
+          backgroundImage: 'radial-gradient(rgba(16, 185, 129, 0.25) 1px, transparent 1px)',
+          backgroundSize: '24px 24px',
+        }}
+      />
+      <div className="relative text-center p-8 bg-surface-1 rounded-lg border border-border shadow-lg max-w-md w-full">
+        {tone === 'loading' ? (
+          <div className={`w-12 h-12 rounded-full border-4 mx-auto mb-5 ${classes.ring}`} />
+        ) : (
+          <div
+            className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-5 text-xl font-bold ${classes.badge}`}
+          >
+            {icon}
+          </div>
+        )}
+        <h2 className={`text-lg font-semibold mb-2 ${classes.title}`}>{title}</h2>
+        <p className="text-muted text-sm leading-relaxed">{description}</p>
+        {action && <div className="mt-6">{action}</div>}
       </div>
     </div>
   );
@@ -93,10 +146,8 @@ export default function GoogleCallbackPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
-          <div className="text-center">
-            <p className="text-slate-400">Loading authentication...</p>
-          </div>
+        <div className="flex min-h-screen items-center justify-center bg-bg text-muted font-sans">
+          <p className="text-sm">Loading authentication...</p>
         </div>
       }
     >
