@@ -1,6 +1,19 @@
 import { Node } from '@xyflow/react';
 
-export type NodeTypeCategory = 'telegram' | 'router' | 'code' | 'postgres' | 'agent' | 'trigger' | 'http';
+export type NodeTypeCategory =
+  | 'trigger'
+  | 'http'
+  | 'agent'
+  | 'code'
+  | 'postgres'
+  | 'telegram'
+  | 'router'
+  | 'transform'
+  | 'crypto'
+  | 'slack'
+  | 'email'
+  | 'delay'
+  | 'merge';
 
 export interface NodeStepParams {
   category: NodeTypeCategory;
@@ -11,6 +24,12 @@ export interface NodeStepParams {
   payload: string;
   method: string;
   parsedInput: any;
+  globalNodes?: Record<string, any>;
+  nodeId?: string;
+  table?: string;
+  column?: string;
+  value?: string;
+  model?: string;
 }
 
 export interface StepResult {
@@ -37,4 +56,8 @@ export interface NodeFormValues {
   prompt: string;
   code: string;
   payload: string;
+  table: string;
+  column: string;
+  value: string;
+  model: string;
 }

@@ -10,12 +10,14 @@ import {
   addEdge,
   MarkerType,
 } from '@xyflow/react';
-import { initialNodes, initialEdges, nodePresets } from '../canvas/initialData';
+import { initialNodes, initialEdges } from '../canvas/initialData';
+import { getNodeTypeCategory } from '../canvas/utils/nodeRunner';
 import {
   executeSingleNode,
   prepareInputContext,
+  unwrapPayload,
 } from '../canvas/utils/workflowExecutor';
-import { WorkflowState } from '../types';
+import { WorkflowState, NodeExecutionRecord } from '../types';
 
 const DEFAULT_EDGE_STYLE = { stroke: '#2e3e34', strokeWidth: 2 };
 const ACTIVE_EDGE_STYLE = { stroke: '#10b981', strokeWidth: 3 };
@@ -24,7 +26,6 @@ const STEP_PAUSE_DELAY_MS = 500;
 const CLEANUP_ANIMATION_DELAY_MS = 1000;
 const DEFAULT_WORKFLOW_ID = 'demo-workflow';
 const DEFAULT_USER_ID = 'demo-user-1';
-
 
 export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   nodes: initialNodes,
@@ -35,6 +36,7 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   saveStatus: '',
   workflowId: null,
   workflowTitle: 'Untitled Workflow',
+  nodeExecutionState: {},
 
   setNodes: (nodesInput) => {
     if (typeof nodesInput === 'function') {
@@ -83,7 +85,59 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
     const id = `node-${uniqueId}`;
-    const isHttpPreset = preset.nodeType === 'http' || preset.label.toLowerCase().includes('http');
+    const isHttpPreset = preset.nodeType === 'http' || preset.label?.toLowerCase().includes('http');
+
+    const defaultDataByType: Record<string, Record<string, any>> = {
+      http: {
+        url: 'https://jsonplaceholder.typicode.com/posts/1',
+        method: 'GET',
+      },
+      crypto: {
+        method: 'SHA256',
+        prompt: '{{$input}}',
+      },
+      transform: {
+        method: 'map',
+        url: 'id,user',
+      },
+      delay: {
+        url: '500',
+      },
+      slack: {
+        url: '',
+        prompt: 'Workflow notification: {{$input}}',
+      },
+      email: {
+        url: 'recipient@example.com',
+        prompt: 'Workflow Notification',
+        payload: 'Result: {{$input}}',
+      },
+      merge: {
+        method: 'combine',
+      },
+      code: {
+        code: 'const items = Array.isArray($input) ? $input : [$input];\nreturn items.map(item => ({\n  ...item,\n  processedAt: new Date().toISOString(),\n  status: "success"\n}));',
+      },
+      postgres: {
+        method: 'select_all',
+        table: 'User',
+        code: 'SELECT * FROM "User";',
+      },
+      router: {
+        url: 'id',
+        method: 'equals',
+        apiKey: '1',
+      },
+      agent: {
+        prompt: 'Process incoming data',
+      },
+      telegram: {
+        url: '@my_channel',
+        prompt: 'Hello from Telegram Bot Node!',
+      },
+    };
+
+    const typeDefaults = defaultDataByType[preset.nodeType] || (isHttpPreset ? defaultDataByType.http : {});
 
     const newNode: Node = {
       id,
@@ -97,8 +151,7 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
         iconType: preset.iconType,
         nodeType: preset.nodeType,
         isTrigger: preset.isTrigger,
-        url: isHttpPreset ? 'https://jsonplaceholder.typicode.com/posts/1' : undefined,
-        method: isHttpPreset ? 'GET' : undefined,
+        ...typeDefaults,
       },
     };
     set({
@@ -111,7 +164,6 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
     set({
       nodes: get().nodes.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, ...updatedData } } : n)),
     });
-    // If updated node is currently selected, refresh selectedNode reference
     const sel = get().selectedNode;
     if (sel && sel.id === nodeId) {
       set({
@@ -134,13 +186,22 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
     });
   },
 
+  setNodeExecutionResult: (record: NodeExecutionRecord) =>
+    set((state) => ({
+      nodeExecutionState: {
+        ...state.nodeExecutionState,
+        [record.nodeId]: record,
+      },
+    })),
+
+  clearNodeExecutionState: () => set({ nodeExecutionState: {} }),
+
   executeWorkflow: async (onExecutionComplete, userId = DEFAULT_USER_ID) => {
     const { isExecuting, nodes, edges, workflowId } = get();
     if (isExecuting) return;
 
     set({ isExecuting: true });
 
-    // Reset edge styles to default
     set({
       edges: edges.map((e) => ({
         ...e,
@@ -149,7 +210,6 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
       })),
     });
 
-    // Build graph topological structure
     const inDegree: Record<string, number> = {};
     const adjList: Record<string, string[]> = {};
     const predList: Record<string, string[]> = {};
@@ -169,20 +229,28 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
     const queue = nodes.filter((n) => inDegree[n.id] === 0).map((n) => n.id);
     const nodeOutputs = new Map<string, any>();
     const startTime = Date.now();
+    let hasError = false;
+
+    const existingExecutionState = get().nodeExecutionState;
+    const globalOutputsMap: Record<string, any> = {};
+    Object.entries(existingExecutionState).forEach(([nId, record]) => {
+      globalOutputsMap[nId] = record.output;
+      if (record.label) {
+        globalOutputsMap[record.label] = record.output;
+      }
+    });
 
     while (queue.length > 0) {
       const currentId = queue.shift()!;
       const currentNode = get().nodes.find((n) => n.id === currentId);
       if (!currentNode) continue;
 
-      // Mark current node as visually executing
       set({
         nodes: get().nodes.map((n) =>
           n.id === currentId ? { ...n, data: { ...n.data, isExecuting: true } } : n
         ),
       });
 
-      // Animate incoming edges
       set({
         edges: get().edges.map((e) =>
           e.target === currentId ? { ...e, animated: true, style: ACTIVE_EDGE_STYLE } : e
@@ -191,7 +259,6 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
 
       await new Promise((resolve) => setTimeout(resolve, STEP_ANIMATION_DELAY_MS));
 
-      // Gather outputs from predecessor nodes
       const predIds = predList[currentId] || [];
       const rawPredOutputs = predIds
         .map((pid) => nodeOutputs.get(pid))
@@ -199,15 +266,40 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
 
       const inputContext = prepareInputContext(rawPredOutputs);
 
-      // Delegate single node execution
+      const nodeStartTime = Date.now();
       const { result: nodeResult, status: nodeStatus } = await executeSingleNode(
         currentNode,
-        inputContext
+        inputContext,
+        globalOutputsMap
       );
+      const nodeDurationMs = Date.now() - nodeStartTime;
+
+      const numericStatus = Number(nodeStatus);
+      if (!isNaN(numericStatus) && numericStatus >= 400) {
+        hasError = true;
+      }
 
       nodeOutputs.set(currentId, nodeResult);
 
-      // Update node in store with status and result
+      const unwrappedOutput = unwrapPayload(nodeResult);
+      const nodeLabel = String(currentNode.data?.label || currentId);
+      const category = getNodeTypeCategory(currentNode);
+
+      const executionRecord: NodeExecutionRecord = {
+        nodeId: currentId,
+        label: nodeLabel,
+        category,
+        status: nodeStatus,
+        output: unwrappedOutput,
+        inputContext,
+        executedAt: new Date().toISOString(),
+        durationMs: nodeDurationMs,
+      };
+
+      get().setNodeExecutionResult(executionRecord);
+      globalOutputsMap[currentId] = unwrappedOutput;
+      globalOutputsMap[nodeLabel] = unwrappedOutput;
+
       set({
         nodes: get().nodes.map((n) =>
           n.id === currentId
@@ -227,13 +319,39 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
 
       await new Promise((resolve) => setTimeout(resolve, STEP_PAUSE_DELAY_MS));
 
-      const neighbors = adjList[currentId] || [];
-      neighbors.forEach((nextId) => {
-        inDegree[nextId] -= 1;
-        if (inDegree[nextId] === 0) {
-          queue.push(nextId);
-        }
-      });
+      const outgoingEdges = edges.filter((e) => e.source === currentId);
+      const hasSourceHandles = outgoingEdges.some((e) => Boolean(e.sourceHandle));
+
+      if (category === 'router' && hasSourceHandles) {
+        const isMatch = Boolean(nodeResult?.isMatch);
+        const matchesHandle = (handle?: string | null) => {
+          if (!handle) return false;
+          const h = handle.toLowerCase();
+          if (isMatch) {
+            return h.includes('true') || h.includes('branch-a') || h === 'a';
+          }
+          return h.includes('false') || h.includes('branch-b') || h === 'b';
+        };
+
+        const matchingTargets = outgoingEdges
+          .filter((e) => matchesHandle(e.sourceHandle))
+          .map((e) => e.target);
+
+        matchingTargets.forEach((nextId) => {
+          inDegree[nextId] -= 1;
+          if (inDegree[nextId] === 0) {
+            queue.push(nextId);
+          }
+        });
+      } else {
+        const neighbors = adjList[currentId] || [];
+        neighbors.forEach((nextId) => {
+          inDegree[nextId] -= 1;
+          if (inDegree[nextId] === 0) {
+            queue.push(nextId);
+          }
+        });
+      }
     }
 
     const durationMs = Date.now() - startTime;
@@ -242,7 +360,7 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
       onExecutionComplete({
         userId,
         workflowId: workflowId || DEFAULT_WORKFLOW_ID,
-        status: 'success',
+        status: hasError ? 'FAILED' : 'success',
         usedByTime: `${durationMs}ms`,
       });
     }
@@ -260,4 +378,3 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
     }, CLEANUP_ANIMATION_DELAY_MS);
   },
 }));
-

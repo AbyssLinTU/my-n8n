@@ -35,7 +35,6 @@ export interface Execution {
   updatedAt: string;
 }
 
-// Request DTOs
 export interface RegisterPayload {
   email: string;
   password: string;
@@ -107,7 +106,6 @@ export interface UpdateExecutionPayload {
   userId?: string;
 }
 
-// Response Wrappers
 export interface ApiResponse<T> {
   data: T;
   message?: string;
@@ -132,4 +130,25 @@ export interface RefreshTokenResponseData {
 export interface RefreshTokenResponse {
   message: string;
   data: RefreshTokenResponseData;
+}
+
+export interface RunNodeStepPayload {
+  category: string;
+  url?: string;
+  apiKey?: string;
+  prompt?: string;
+  code?: string;
+  payload?: string;
+  method?: string;
+  inputContext?: any;
+  globalNodes?: Record<string, any>;
+  table?: string;
+  column?: string;
+  value?: string;
+  model?: string;
+}
+
+export interface RunNodeStepResponse {
+  status: number;
+  result: any;
 }
